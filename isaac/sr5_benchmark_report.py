@@ -49,6 +49,7 @@ def main():
         time=sum(r["seconds"] for r in rr)
         total=sum(r["physical_success"] for r in rr)
         results.append(dict(worlds=n,status=report["status"],object_id=report["object_id"],
+            input_kind=report.get("input_kind","frozen_known_positive"),fixture=report.get("fixture"),
             source_slot=report["source_slot"],repeats=len(rr),total_attempts=n*len(rr),physical_success=total,
             minimum_repeat_success_rate=min(rates),all_worlds_passed=report["all_worlds_passed"],
             unsafe_worlds=sum(r["unsafe_worlds"] for r in rr),scene_setup_seconds=report.get("scene_setup_seconds"),
