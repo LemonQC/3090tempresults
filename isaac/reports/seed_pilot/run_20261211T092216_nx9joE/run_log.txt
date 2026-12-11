@@ -1,0 +1,59 @@
+[INFO][AppLauncher]: The argument 'width' will be used to configure the SimulationApp.
+[INFO][AppLauncher]: The argument 'height' will be used to configure the SimulationApp.
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /data/GOMP_Reproduction/SRNew/IsaacLab/apps/isaaclab.python.headless.rendering.kit
+[Warning] [simulation_app.simulation_app] Modules: ['omni.kit_app'] were loaded before SimulationApp was started and might not be loaded correctly.
+[Warning] [simulation_app.simulation_app] Please check to make sure no extra omniverse or pxr modules are imported before the call to SimulationApp(...)
+Loading user config located at: '/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/omni/data/Kit/Isaac-Sim/5.0/user.config.json'
+[Info] [carb] Logging to file: /data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/omni/logs/Kit/Isaac-Sim/5.0/kit_20261211_042217.log
+2026-12-11T09:22:17Z [402ms] [Warning] [carb.cudainterop.plugin] CUDA_VISIBLE_DEVICES environment variable is set.
+2026-12-11T09:22:17Z [402ms] [Warning] [carb.cudainterop.plugin] Note CUDA device enumeration and Omniverse device enumeration are different.
+2026-12-11T09:22:17Z [402ms] [Warning] [carb.cudainterop.plugin] Setting CUDA_VISIBLE_DEVICES can lead to undesired behavior or crashes.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 535.230.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 3090          | Yes: 0 |     | 24576   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2204      | 46e4271a.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 20.04.6 LTS (Focal Fossa) ubuntu, Version: 20.04.6, Kernel: 5.15.0-139-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12013000 (1.20.13.0)
+| Processor: Intel(R) Core(TM) i7-14700
+| Cores: 20 | Logical Cores: 28
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 64071 | Free Memory: 10287
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 17592186044413
+|---------------------------------------------------------------------------------------------|
+2026-12-11T09:22:18Z [1,289ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-11T09:22:21Z [3,935ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+2026-12-11T09:22:24Z [6,563ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-12-11T09:22:29Z [11,525ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-11T09:22:29Z [12,025ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+2026-12-11T09:22:35Z [18,305ms] [Warning] [usdrt.population.plugin] using high frequency span is disabled
+2026-12-11T09:22:36Z [18,657ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [carb::dictionary::ISerializer v1.1] (plugin: carb.dictionary.serializer-json.plugin), by client: carb.scenerenderer-rtx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-12-11T09:22:41Z [24,372ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:22:41Z [24,373ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:22:41Z [24,373ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span with attrs is disabled
+2026-12-11T09:22:41Z [24,392ms] [Warning] [omni.fabric.plugin] Warning: attribute viewportHandle not found for bucket id 7
+
+2026-12-11T09:22:41Z [24,416ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:22:41Z [24,416ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:22:46Z [28,524ms] [Warning] [isaacsim.asset.importer.urdf] No mass specified for link world
+2026-12-11T09:22:46Z [28,526ms] [Warning] [isaacsim.asset.importer.urdf] Link world has no colliders, and no inertia was imported; assigning a small isotropic inertia matrix
+2026-12-11T09:22:55Z [37,518ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::settings::ISettings v1.0] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-12-11T09:22:55Z [38,045ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::dictionary::IDictionary v1.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-12-11T09:23:03Z [45,869ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span with attrs is disabled
+2026-12-11T09:23:03Z [45,902ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span with attrs is disabled
+2026-12-11T09:23:03Z [45,902ms] [Warning] [omni.fabric.plugin] getAttributeCount called on non-existent path /World/envs/env_000007/Robot/xMateSR5_link6/collisions/mesh_f49225d13daf_bc1ef9ee293c35_xMateSR5_link6
+2026-12-11T09:23:03Z [45,902ms] [Warning] [omni.fabric.plugin] getTypes called on non-existent path /World/envs/env_000007/Robot/xMateSR5_link6/collisions/mesh_f49225d13daf_bc1ef9ee293c35_xMateSR5_link6
+2026-12-11T09:23:06Z [48,562ms] [Warning] [rtx.postprocessing.plugin] DLSS increasing input dimensions: Render resolution of (371, 278) is below minimal input resolution of 300.
+RAL_LIVE {"round": 0, "batch": "r0000000_random", "stage": "sample_and_settle", "physics_world_steps": 0, "candidate_attempts": 0, "wall_time": 1796980988.4746091}
+RAL_DISCOVERY_MASK {'round': 0, 'requested': 8, 'settled': 6, 'easy_skipped': 0, 'source': 'seed_pose'}
+RAL_LIVE {"round": 0, "batch": "r0000000_seed_pose", "stage": "observe", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796980998.3824964, "stable_worlds": 6}
+RAL_LIVE {"round": 0, "batch": "r0000000_seed_pose", "stage": "graspnet_inference", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796981003.082725, "wrist_eligible": 6}
+RAL_SR5_FATAL {"error": "RuntimeError('GraspNet daemon exited')"}
