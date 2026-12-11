@@ -1,0 +1,106 @@
+{
+  "status": "PASS",
+  "protocol": "sr5_closed_loop_dls_v4",
+  "rendering": false,
+  "graspnet": false,
+  "action_trace_replay": false,
+  "formal_ready": false,
+  "worlds": 512,
+  "repeats": 1,
+  "source": null,
+  "source_slot": null,
+  "scene_setup_seconds": 34.56387571291998,
+  "fixture": {
+    "object_id": "ral_calibration_box_040_040_060",
+    "size_m": [
+      0.04,
+      0.04,
+      0.06
+    ],
+    "mass_kg": 0.08,
+    "friction": {
+      "static": 0.8,
+      "dynamic": 0.6
+    },
+    "release_height_m": 0.006,
+    "table_top_local_m": 2.682213062765726e-10,
+    "table_bounds_local": [
+      [
+        -0.18532943725585938,
+        -0.38599395751953125,
+        -0.7950000166893005
+      ],
+      [
+        0.7250003814697266,
+        0.3818702697753906,
+        2.682213062765726e-10
+      ]
+    ],
+    "target_offset_above_center_m": 0.008,
+    "xy_offsets_m": [
+      -0.02,
+      0.0,
+      0.02
+    ],
+    "object_yaw_offsets_deg": [
+      -10,
+      0,
+      10
+    ],
+    "grasp_orientation": "calibrated downward home TCP",
+    "input_kind": "procedural_physical_fixture_not_preverified",
+    "scope": "calibration only; not GOMP dataset labels or learned grasp proposal"
+  },
+  "input_kind": "physical_calibration_fixture",
+  "object_id": "ral_calibration_box_040_040_060",
+  "candidate_rank": null,
+  "candidate": {
+    "source": "fixture_geometry_and_live_settled_pose",
+    "width_m": 0.04,
+    "offset_above_object_center_m": 0.008,
+    "pregrasp_distance_m": 0.1,
+    "lift_distance_m": 0.1
+  },
+  "minimum_success_rate": 1.0,
+  "all_worlds_passed": true,
+  "results": [
+    {
+      "repeat": 0,
+      "worlds": 512,
+      "initial_valid": 512,
+      "settling_checks": {
+        "finite": 512,
+        "orientation": 512,
+        "linear_velocity": 512,
+        "angular_velocity": 512,
+        "drift": 512,
+        "rotation_drift": 512,
+        "position_xy": 512,
+        "tabletop_bottom": 512,
+        "not_ground_supported": 512
+      },
+      "stable_window_passed": 512,
+      "table_support_witness": 512,
+      "pregrasp": 512,
+      "approach": 512,
+      "approach_displaced": 0,
+      "bilateral_closed": 512,
+      "lifted": 512,
+      "physical_success": 512,
+      "success_rate": 1.0,
+      "unsafe_worlds": 0,
+      "support_contact_during_hold": 0,
+      "world_physics_steps": 1560576,
+      "seconds": 52.13488672999665,
+      "started_unix_s": 1796994147.476486,
+      "finished_unix_s": 1796994199.611375,
+      "world_physics_steps_s": 29933.43033585412,
+      "verified_grasps_s": 9.820679244046627,
+      "peak_torch_allocated_bytes": 32339456,
+      "transfer_error_m": 0.0,
+      "close_wall_s": 16.015590260038152,
+      "hold_wall_s": 9.408183940919116
+    }
+  ],
+  "scope": "Physical calibration fixture with varied XY/yaw and independent live DLS; not visual dataset collection or cross-object generalization."
+}

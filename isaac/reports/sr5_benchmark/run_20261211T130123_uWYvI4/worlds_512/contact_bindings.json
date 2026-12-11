@@ -1,0 +1,14 @@
+{
+  "worlds": 512,
+  "table_filter_example": [
+    "/World/envs/env_0/Table/Thor_table",
+    "/World/GroundPlane/GroundPlane/CollisionMesh",
+    "/World/GroundPlane/GroundPlane/CollisionPlane"
+  ],
+  "robot_links_per_world": 15,
+  "contact_capacity": 491520,
+  "support_binding": "legacy_wildcard",
+  "table_source": "native_rigid_body_view",
+  "support_sensor_example": "/World/envs/env_0/Object",
+  "scope": "native contacts; fixed/adjacent self-pairs excluded; no geometric collision-free guarantee"
+}
