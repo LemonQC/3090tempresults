@@ -47,6 +47,24 @@ direct-only baseline, conditional recovery among initially verified failures,
 unknown rate, unnecessary-manipulation rate, action/time budget, and extra
 grasp-verification cost. Match test starts and budgets across methods.
 
+## Camera roles
+
+- Wrist RGB-D (640x480): acquire a point cloud before a direct grasp or a
+  post-manipulation grasp attempt; run GraspNet on that point cloud.
+- Fixed external RGB-D (640x480 in simulation): observe object and robot
+  interaction for the visual manipulation policy. The intended PPO visual
+  input is this fixed camera, with robot proprioception; do not require
+  continuous wrist-camera rendering during manipulation.
+- Privileged simulation PPO teacher may train without either rendered
+  camera, using object geometry/state and proprioception. Distill or train
+  a visual policy using the external camera later. Any learned graspability
+  auxiliary model must be evaluated with the observation inputs actually
+  available at deployment. Check that the physical external camera exposes
+  depth before assuming external RGB-D at deployment.
+- Current seed collector uses wrist-only GraspNet; its external view is an
+  archive, not an implemented PPO policy input. The physics qualification
+  benchmark intentionally disables both cameras.
+
 ## Current engineering priority
 
 Validate the SR5 physical executor separately from learned candidate quality.
