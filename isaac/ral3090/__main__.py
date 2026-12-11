@@ -69,8 +69,13 @@ def main():
         p.error("a live physical bank is supported only for RAL PPO recovery")
     if a.stage=="shape-audit" and not a.manifest:
         p.error("shape-audit requires --manifest with the frozen asset list")
-    if a.stage=="gpu-audit" and (len(a.source)!=1 or min(a.worlds,a.repeats)<1):
-        p.error("gpu-audit requires a verified direct episode directory and positive scene and repeat counts")
+    if a.stage=="gpu-audit":
+        if min(a.worlds,a.repeats)<1 or a.worlds>512:
+            p.error("gpu-audit requires 1..512 worlds and positive repeat count")
+        if len(a.source)>1 or (not a.closed_loop and len(a.source)!=1):
+            p.error("Trace replay requires one verified episode; closed-loop can use a procedural fixture")
+        if not a.source and a.source_slot!=0:
+            p.error("Source-free calibration fixture has no recorded source slot")
     if a.stage=="gpu-qualification" and len(a.source)!=1:
         p.error("gpu-qualification requires one verified CPU direct episode directory")
     if a.stage=="gpu-collect" and (not a.qualification or len(a.source)>1 or a.worlds<1 or
@@ -129,7 +134,7 @@ def main():
             sample_orientations(settings,manifest,a.source[0].resolve(),a.qualification.resolve(),out)
         else:
             from .gpu_audit import run
-            run(a.source[0].resolve(),manifest,out,a.worlds,a.repeats,a.dls_mode,closed_loop=a.closed_loop,source_slot=a.source_slot,min_success_rate=a.min_success_rate)
+            run(a.source[0].resolve() if a.source else None,manifest,out,a.worlds,a.repeats,a.dls_mode,closed_loop=a.closed_loop,source_slot=a.source_slot,min_success_rate=a.min_success_rate)
         status=0
     except BaseException:
         error=traceback.format_exc()
