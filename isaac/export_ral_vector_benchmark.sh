@@ -25,7 +25,7 @@ for d in "$run"/reference "$run"/worlds_*; do
     [[ -d "$d" ]] || continue
     sub="$dest/$(basename "$d")"
     mkdir -p "$sub"
-    for f in "$d"/summary.json "$d"/render_chunk_tuning.json "$d"/depth_calibration.json "$d"/observation_contract.json "$d"/mesh_inventory.json "$d"/reference_metrics.json "$d"/reference_depth_*.npz "$d"/live_visual.json "$d"/error.log "$d"/object_batch.json; do
+    for f in "$d"/summary.json "$d"/render_chunk_tuning.json "$d"/renderer_qualification.json "$d"/renderer_optimization.json "$d"/depth_calibration.json "$d"/observation_contract.json "$d"/mesh_inventory.json "$d"/reference_metrics.json "$d"/reference_depth_*.npz "$d"/live_visual.json "$d"/error.log "$d"/object_batch.json; do
         [[ ! -f "$f" ]] || cp "$f" "$sub/"
     done
 done
