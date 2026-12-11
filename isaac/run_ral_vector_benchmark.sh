@@ -10,6 +10,8 @@ chunk=16
 backend=cuda
 asset=gomp_seen_007
 reference_only=0
+tune_chunks=0
+calibration=""
 for arg in "$@"; do
     case "$arg" in
         --worlds=*) worlds="${arg#*=}" ;;
@@ -18,14 +20,23 @@ for arg in "$@"; do
         --backend=*) backend="${arg#*=}" ;;
         --asset=*) asset="${arg#*=}" ;;
         --reference-only) reference_only=1 ;;
-        *) echo "Usage: bash isaac/run_ral_vector_benchmark.sh [--reference-only] [--worlds=128,512,1024,2048] [--steps=40] [--chunk=16] [--backend=cuda|gl] [--asset=gomp_seen_007]"; exit 2 ;;
+        --tune-chunks) tune_chunks=1 ;;
+        --calibration=*) calibration="${arg#*=}" ;;
+        *) echo "Usage: bash isaac/run_ral_vector_benchmark.sh [--reference-only] [--worlds=128,512,1024,2048] [--steps=40] [--chunk=16..256] [--tune-chunks] [--calibration=/path/to/depth_calibration.json] [--backend=cuda|gl] [--asset=gomp_seen_007]"; exit 2 ;;
     esac
 done
 [[ "$worlds" =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ && "$steps" =~ ^[1-9][0-9]*$ && "$chunk" =~ ^[1-9][0-9]*$ ]] || exit 2
 [[ "$backend" == cuda || "$backend" == gl ]] || exit 2
 IFS=, read -ra ladder <<< "$worlds"
 for n in "${ladder[@]}"; do (( n<=2048 )) || exit 2; done
-(( steps<=1000 && chunk<=64 )) || exit 2
+(( steps<=1000 && chunk<=256 )) || exit 2
+if [[ -n "$calibration" ]]; then
+    (( ! reference_only )) || { echo "Cannot combine --reference-only and --calibration"; exit 2; }
+    calibration="$(realpath "$calibration")"
+    [[ -f "$calibration" ]] || { echo "Missing calibration: $calibration"; exit 2; }
+fi
+tuning_args=()
+if (( tune_chunks )); then tuning_args=(--tune-render-chunk); fi
 root="$checkout/unified_4090/vector_benchmark"
 mkdir -p "$root"
 run="$(mktemp -d "$root/run_$(date -u +%Y%m%dT%H%M%S)_XXXXXX")"
@@ -76,12 +87,16 @@ PY
         return 1
     fi
 }
-qualify reference 8 --visual-reference
-if (( reference_only )); then
-    echo "Native depth qualification completed: $run/reference"
-    exit 0
+if [[ -z "$calibration" ]]; then
+    qualify reference 8 --visual-reference
+    calibration="$run/reference/depth_calibration.json"
+    if (( reference_only )); then
+        echo "Native depth qualification completed: $run/reference"
+        exit 0
+    fi
 fi
+printf '%s\n' "$calibration" > "$run/calibration_source.txt"
 for n in "${ladder[@]}"; do
-    qualify "worlds_$n" "$n" --visual-calibration "$run/reference/depth_calibration.json"
+    qualify "worlds_$n" "$n" --visual-calibration "$calibration" "${tuning_args[@]}"
 done
 echo "Vector benchmark completed: $run"
