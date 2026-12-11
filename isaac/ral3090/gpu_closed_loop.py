@@ -4,19 +4,19 @@ Inputs are a hash-verified old successful snapshot and its recorded grasp
 pose, NOT a recorded action trace. Each world independently reads its current
 state and computes new DLS actions. No cameras, GraspNet, or training labels.
 """
-from time import perf_counter
+from time import perf_counter, time
 import math
 import torch
 import numpy as np
 
 from srnew.io import atomic_json
-from ral_dls_motion import move_pose, qmul, qinv, qapply, rot_error, qnorm
+from ral_dls_motion import move_pose, interpolate, qmul, qinv, qapply, rot_error, qnorm
 from ral_native_guard import NativeGuard
 
 
 @torch.no_grad()
 def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
-        object_ids, reset, expected_object, dt, repeats, min_success_rate=.95):
+        object_ids, reset, expected_object, expected_object_q, dt, repeats, min_success_rate=.95, setup_seconds=None):
     from isaaclab.utils.math import quat_from_matrix
     from srnew.planner import BASE, ObservablePlanner
 
@@ -65,6 +65,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     # Numerically validate the live PhysX TCP Jacobian at the frozen start.
     # State writes are calibration/reset only, never part of a grasp trajectory.
     q0=robot.data.joint_pos.clone()
+    p_home,q_home=pose();p_home=p_home.clone();q_home=q_home.clone()
     j0=jac().clone()
     cols=[];eps=.002
     for jid in arm_ids:
@@ -80,11 +81,37 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         cols.append(torch.cat(((pp-pm)/(2*eps),rot_error(qp,qm)/(2*eps)),-1))
     jfd=torch.stack(cols,-1)
     rel=(j0-jfd).norm(dim=(1,2))/jfd.norm(dim=(1,2)).clamp_min(1e-6)
-    atomic_json(out/"kinematics.json",{"max_tcp_error_m":float(pe.max()),"max_tcp_error_rad":float(ae.max()),
-                    "max_jacobian_relative_error":float(rel.max()),"worlds":n})
+    from ral_sr5_joint_ik import JointIK
+    calibration=dict(max_tcp_error_m=float(pe.max()),max_tcp_error_rad=float(ae.max()),
+                    max_jacobian_relative_error=float(rel.max()),worlds=n)
+    atomic_json(out/"kinematics.json",calibration)
     if not bool(torch.isfinite(rel).all() and (rel<.15).all()):
         raise RuntimeError("Live TCP Jacobian failed finite differences")
+    kin=JointIK(q0[:,arm_ids],p_home-origin,q_home,jfd,lim)
+    fk_checks=[]
+    for delta in ([.18,-.22,.31,.17,-.19,.25],[-.27,.34,-.20,-.33,.28,-.41]):
+        x=q0.clone()
+        x[:,arm_ids]=(x[:,arm_ids]+t(delta)).clamp(min=lim[...,0],max=lim[...,1])
+        robot.write_joint_state_to_sim(x,torch.zeros_like(x))
+        robot.set_joint_position_target(x)
+        env.scene.write_data_to_sim();refresh()
+        pp,pq=pose()
+        fp,fq,fj=kin.fk(x[:,arm_ids],torch.arange(n,device=device))
+        fe=(fp-(pp-origin)).norm(dim=-1)
+        re=rot_error(fq,pq).norm(dim=-1)
+        je=(fj-jac()).norm(dim=(1,2))/jac().norm(dim=(1,2)).clamp_min(1e-6)
+        fk_checks.append(dict(max_position_error_m=float(fe.max()),max_rotation_error_rad=float(re.max()),
+                              max_jacobian_relative_error=float(je.max())))
+    calibration["fk_checks"]=fk_checks
     reset();refresh()
+    # Negative control: reject a target well outside the SR5 reach, without
+    # sending any physical command. This is a solver rejection test only.
+    p_test,q_test=pose();impossible=p_test-origin+t([2.0,0.,0.])
+    _,reachable,_,_,_=kin.solve(impossible,q_test,joints(),allmask)
+    calibration["unreachable_rejected"]=n-count(reachable)
+    atomic_json(out/"kinematics.json",calibration)
+    if any(k["max_position_error_m"]>=.003 or k["max_rotation_error_rad"]>=.02 or k["max_jacobian_relative_error"]>=.10 for k in fk_checks) or bool(reachable.any()):
+        raise RuntimeError("FK cross-check or unreachable negative control failed")
     guard=NativeGuard(robot,obj,env.scene.stage,dt,ObservablePlanner().kin.joints)
     if guard.ids!=ids:raise RuntimeError("Safety slot binding changed")
     atomic_json(out/"contact_bindings.json",guard.bindings)
@@ -95,13 +122,6 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     direction=rotation[:,2].expand(n,-1)
     pre_p=goal_p-.10*direction
     lift_p=goal_p.clone();lift_p[:,2]+=.10
-    fingers=t([[x,y,z] for x in (-.052,.052) for y in (-.012,.012) for z in (-.0385,.0165)])
-    # Table top is read from the old frozen scene, rather than assumed z=0.
-    table_z=float(env.scene["table"].data.root_pos_w[0,2])
-    # The legacy SR5 GOMP TCP coordinates are world coordinates; its table
-    # root need not lie on the tabletop, so native contact is authoritative.
-    # Geometry check here is only a conservative local floor check and is
-    # omitted in this benchmark (the shared collector has a calibrated z=0).
     reports=[]
     step_count=0
     last_target=joints().clone()
@@ -115,11 +135,23 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
             guard.capture()
         env.scene.update(dt*steps)
         step_count+=steps
+    def precheck(p0,q0,p1,q1,mask):
+        qprev=joints().clone()
+        ok=mask.clone();knots=[]
+        for frac in (.25,.5,.75,1.):
+            p,q=interpolate(p0,q0,p1,q1,torch.full((n,),frac,device=device))
+            sol,solved,pe,ae,it=kin.solve(p-origin,q,qprev,ok)
+            ok &= solved
+            qprev=torch.where(ok[:,None],sol,qprev)
+            knots.append(dict(fraction=frac,passed=count(ok),position_error_max_m=float(pe.max()),
+                              rotation_error_max_rad=float(ae.max())))
+            if not bool(ok.any()):break
+        return ok,dict(path_knots=knots)
     def move(name,p,q,active):
         start=perf_counter()
         mask,diag=move_pose(name=name,goal_p=p,goal_q=q,active=active,
             read_pose=pose,read_joints=joints,read_jacobian=jac,limits=lim,
-            advance=advance,physics_dt=dt,unsafe=guard.faults)
+            advance=advance,physics_dt=dt,unsafe=guard.faults,precheck=precheck)
         diag["wall_seconds"]=perf_counter()-start
         return mask,diag
     def mark(stage,rep,active):
@@ -131,7 +163,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         transfer=reset();refresh()
         step_count=0
         torch.cuda.reset_peak_memory_stats()
-        torch.cuda.synchronize();start=perf_counter()
+        torch.cuda.synchronize();started=time();start=perf_counter()
         # Physical settling after restoring a previously witnessed snapshot.
         robot.set_joint_position_target(t(.04).expand(n,2),joint_ids=jaws)
         advance(joints().clone(),max(1,round(.25/dt)))
@@ -139,7 +171,9 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         expected=origin+expected_object
         dp=(x0[:,:3]-expected).norm(dim=-1)
         ff,support=guard.forces()
-        initial_ok=torch.isfinite(x0).all(-1)&(dp<=.003)&torch.isfinite(support)&(support>.01)
+        dr=rot_error(expected_object_q.expand(n,-1),x0[:,3:7]).norm(dim=-1)
+        speed=obj.data.root_vel_w[order]
+        initial_ok=torch.isfinite(x0).all(-1)&(dp<=.003)&(dr<=math.radians(3.))&(speed[:,:3].norm(dim=-1)<=.01)&(speed[:,3:].norm(dim=-1)<=.08)&torch.isfinite(support)&(support>.01)
         guard.begin()
         mark("pregrasp",rep,initial_ok)
         pre,d0=move("pregrasp",pre_p,goal_q,initial_ok)
@@ -192,7 +226,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         unsafe=guard.faults().clone()
         guard.end()
         valid &= ~unsafe
-        torch.cuda.synchronize();seconds=perf_counter()-start
+        torch.cuda.synchronize();seconds=perf_counter()-start;finished=time()
         def finite_list(x):
             return [float(v) if math.isfinite(float(v)) else None for v in cpu(x)]
         report=dict(repeat=rep,worlds=n,initial_valid=count(initial_ok),pregrasp=count(pre),
@@ -200,7 +234,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
                     bilateral_closed=count(closed),lifted=count(lifted),physical_success=count(valid),
                     success_rate=count(valid)/n,unsafe_worlds=count(unsafe),
                     support_contact_during_hold=count(support_seen&lifted),
-                    world_physics_steps=step_count*n,seconds=seconds,
+                    world_physics_steps=step_count*n,seconds=seconds,started_unix_s=started,finished_unix_s=finished,
                     world_physics_steps_s=step_count*n/max(seconds,1e-6),
                     verified_grasps_s=count(valid)/max(seconds,1e-6),
                     peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(),
@@ -215,7 +249,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     passed=all(r["success_rate"]>=min_success_rate and not r["unsafe_worlds"] for r in reports)
     summary=dict(status="PASS" if passed else "FAIL",protocol="sr5_closed_loop_dls_v4",
                  rendering=False,graspnet=False,action_trace_replay=False,formal_ready=False,
-                 worlds=n,repeats=repeats,source=str(source),source_slot=source_slot,
+                 worlds=n,repeats=repeats,source=str(source),source_slot=source_slot,scene_setup_seconds=setup_seconds,
                  object_id=winner["object_id"],candidate_rank=trial["rank"],
                  candidate=candidate,minimum_success_rate=min_success_rate,
                  all_worlds_passed=all(r["physical_success"]==n for r in reports),
