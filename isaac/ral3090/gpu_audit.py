@@ -177,7 +177,7 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep", *, closed_lo
         if closed_loop:
             from .gpu_closed_loop import run as qualify_closed_loop
             return qualify_closed_loop(env,robot,obj,out,source,winner,trial,source_slot,robot_ids,
-                    object_ids,reset,expected_object,dt,repeats,min_success_rate)
+                    object_ids,reset,expected_object,gpu_obj["root_pose"][source_slot,3:7].to(device),dt,repeats,min_success_rate,setup_seconds)
         for rep in range(repeats):
             base_error = reset()
             torch.cuda.synchronize()
