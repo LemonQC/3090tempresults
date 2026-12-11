@@ -55,15 +55,22 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep", *, closed_lo
     # Keep the validated table, USD arm, joint drives, decimation and 6D DLS
     # controls. Every clone replays the same scene, making this a throughput
     # and GPU contact sanity check with an exact input trace.
-    result = json.loads((source/"result.json").read_text())
-    winner = next(row for row in result["rows"] if row["slot"]==source_slot and row["label"]==1)
-    trial = next(t for t in winner["trials"] if t["label"]==1)
-    asset = next(r for r in manifest["objects"] if r["object_id"]==winner["object_id"])
-    replay = source/f'rank_{trial["rank"]:02d}.npz'
-    state_file = source/"initial.pt"
-    if sha256(state_file.read_bytes()).hexdigest()!=result["snapshot_sha256"]:
-        raise RuntimeError(f"Saved physical initial state has changed: {state_file}")
-    state = torch.load(state_file, map_location="cpu", weights_only=False)
+    fixture=source is None
+    if fixture:
+        if not closed_loop:raise ValueError("Source-free mode is closed-loop only")
+        # The asset metadata is required by SR5GOMPEnvCfg construction;
+        # the actual spawned object is replaced by the physical fixture below.
+        asset=next(r for r in manifest["objects"] if r["object_id"]=="gomp_seen_002")
+    else:
+        result = json.loads((source/"result.json").read_text())
+        winner = next(row for row in result["rows"] if row["slot"]==source_slot and row["label"]==1)
+        trial = next(t for t in winner["trials"] if t["label"]==1)
+        asset = next(r for r in manifest["objects"] if r["object_id"]==winner["object_id"])
+        replay = source/f'rank_{trial["rank"]:02d}.npz'
+        state_file = source/"initial.pt"
+        if sha256(state_file.read_bytes()).hexdigest()!=result["snapshot_sha256"]:
+            raise RuntimeError(f"Saved physical initial state has changed: {state_file}")
+        state = torch.load(state_file, map_location="cpu", weights_only=False)
     asset_file = out/"object_batch.json"
     atomic_json(asset_file, [{"id":0,"usd_path":asset["usd_path"],"scale":asset["scale"]}])
     cfg = SR5GOMPEnvCfg(object_file=str(asset_file), random_mass=False, random_scale=False)
@@ -73,7 +80,12 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep", *, closed_lo
     cfg.scene.external_camera = None
     cfg.scene.ee_frame = None
     cfg.scene.robot.spawn.activate_contact_sensors = True
-    cfg.scene.object.spawn = cfg.scene.object.spawn.assets_cfg[0]
+    if fixture:
+        from srnew.planner import BASE
+        from .gpu_fixture import configure
+        configure(cfg,sim_utils,BASE)
+    else:
+        cfg.scene.object.spawn = cfg.scene.object.spawn.assets_cfg[0]
     cfg.scene.object.spawn.activate_contact_sensors = True
     cfg.scene.table.spawn.activate_contact_sensors = True
     cfg.sim.device = "cuda:0"
@@ -109,12 +121,14 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep", *, closed_lo
         prefix = "/World/envs/env_*"
         target = f"{prefix}/Object"
         table = f"{prefix}/Table/Thor_table"
-        left = root_view.create_rigid_contact_view(f"{prefix}/Robot/ral_left_finger", [target])
-        right = root_view.create_rigid_contact_view(f"{prefix}/Robot/ral_right_finger", [target])
-        support = root_view.create_rigid_contact_view(target, [table])
-        contact_views = (left, right, support)
-        if any(v.sensor_count!=worlds or v.filter_count!=1 for v in contact_views):
-            raise RuntimeError("Native contact views do not match the exact frozen scene slots")
+        contact_views=()
+        if not closed_loop:
+            left = root_view.create_rigid_contact_view(f"{prefix}/Robot/ral_left_finger", [target])
+            right = root_view.create_rigid_contact_view(f"{prefix}/Robot/ral_right_finger", [target])
+            support = root_view.create_rigid_contact_view(target, [table])
+            contact_views = (left, right, support)
+            if any(v.sensor_count!=worlds or v.filter_count!=1 for v in contact_views):
+                raise RuntimeError("Native contact views do not match the exact frozen scene slots")
         def slot_ids(native_paths):
             ids = [int(re.search(r"/env_(\d+)/",path)[1]) for path in native_paths]
             if sorted(ids)!=list(range(worlds)):
@@ -129,6 +143,13 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep", *, closed_lo
         object_origins = scene.env_origins[object_ids]
         atomic_json(out/"slot_binding.json", {"articulation":robot_ids.tolist(), "object":object_ids.tolist(),
                     "contact_sensors":[v.sensor_paths for v in contact_views]})
+        if fixture:
+            from .gpu_fixture import make_reset
+            from .gpu_closed_loop import run as qualify_closed_loop
+            reset,expected,q_expected,grasp_q,home_pose,spec=make_reset(env,robot,obj,robot_ids,object_ids,out)
+            return qualify_closed_loop(env,robot,obj,out,None,{"object_id":spec["object_id"]},None,None,
+                    robot_ids,object_ids,reset,expected,q_expected,env.physics_dt,repeats,min_success_rate,setup_seconds,
+                    fixture=dict(spec=spec,grasp_q=grasp_q,home_pose=home_pose))
         if not closed_loop:
             with np.load(replay,allow_pickle=False) as raw:
                 action = torch.as_tensor(raw["action"][:,source_slot],device=device)
