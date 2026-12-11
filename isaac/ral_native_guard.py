@@ -75,6 +75,10 @@ class NativeGuard:
                 raise RuntimeError("Physical table view does not cover each environment")
             tables={e:[physical[e],*ground] for e in ids}
         self.tables=tables
+        counts={len(tables[e])-len(ground) for e in ids}
+        if len(counts)!=1 or min(counts)<1:
+            raise RuntimeError("Expected uniform nonempty table filters")
+        self.table_filter_count=counts.pop()
         def pair(sensors,filters,patterns=None):
             view=root.create_rigid_contact_view(*patterns) if patterns is not None else root.create_rigid_contact_view(sensors,filters)
             seen=list(map(str,view.sensor_paths))
@@ -130,6 +134,7 @@ class NativeGuard:
                            contact_capacity=self.capacity,support_binding="legacy_wildcard" if legacy else "exact_per_body",
                            table_source="native_rigid_body_view" if table_body_paths is not None else "USD_collision_ancestors",
                            support_sensor_example=str(self.support[0].sensor_paths[0]),
+                           table_filter_count=self.table_filter_count,ground_filter_count=len(ground),
                            scope="native contacts; fixed/adjacent self-pairs excluded; no geometric collision-free guarantee")
 
     def begin(self):
@@ -156,6 +161,16 @@ class NativeGuard:
         # Keep the table and ground separate. Ground support alone never
         # qualifies a tabletop fixture, and neither is ignored during hold.
         return self._force_norms(self.support)
+
+    def table_witness(self, peak):
+        # A ground contact or nonfinite native force never qualifies a table
+        # fixture. Use the observed maximum across physical settling ticks,
+        # not a single possibly sleeping body's instantaneous force.
+        if peak.shape != (self.n,self.support[0].filter_count):
+            raise RuntimeError("Unexpected support force dimensions")
+        return (torch.isfinite(peak).all(dim=1)&
+                (peak[:,:self.table_filter_count]>.01).any(dim=1)&
+                (peak[:,self.table_filter_count:]<=.01).all(dim=1))
 
     def support_net_force(self):
         view,order=self.support
