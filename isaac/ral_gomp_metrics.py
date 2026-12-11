@@ -54,7 +54,7 @@ def rotation(q):
         2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),
         2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)),axis=-1).reshape(*q.shape[:-1],3,3)
 
-def score_step(pose,vel,refs,initial_xy,bbox,*,stable=True):
+def score_step(pose,vel,refs,initial_xy,bbox,*,stable=True,assigned_reference=None):
     """All poses WXYZ. Refs are official auto_grasp_targets BEFORE XY shift.
 
     Mirrors may make 20 effective orientations from 10 original references;
@@ -70,9 +70,14 @@ def score_step(pose,vel,refs,initial_xy,bbox,*,stable=True):
     # Match official code: planar XY displacement, min across references.
     # For official auto targets all XY offsets are zero before initial shift.
     xy=refs[:,:2]+initial_xy
-    pd=float(np.linalg.norm(xy-pose[:2],axis=-1).min())
     q=normalize(pose[3:]);rq=normalize(refs[:,3:])
-    od=float(2*np.arccos(np.clip(np.abs(rq@q),0,1)).min())
+    distances=np.linalg.norm(xy-pose[:2],axis=-1)
+    angles=2*np.arccos(np.clip(np.abs(rq@q),0,1))
+    if assigned_reference is not None:
+        if not isinstance(assigned_reference,int) or not 0<=assigned_reference<len(refs):raise ValueError("Invalid assigned reference index")
+        pd=float(distances[assigned_reference]);od=float(angles[assigned_reference])
+    else:
+        pd=float(distances.min());od=float(angles.min())
     lv=float(np.linalg.norm(vel[:3]));av=float(np.linalg.norm(vel[3:]))
     geometry=pd<POS_LIMIT_M and od<ORI_LIMIT_RAD
     settled=lv<LINEAR_LIMIT_MPS and av<ANGULAR_LIMIT_RADPS
@@ -105,7 +110,9 @@ def score_episode(ep):
     result=None;hit=None;before=None;prev=None
     for i,s in enumerate(trace):
         if s.get("step")!=i:raise ValueError("Missing or non-contiguous control step")
-        x=score_step(s["pose"],s["velocity"],ep["official_refs"],ep["initial_xy"],ep["official_bbox"],stable=ep["stable_check"])
+        if ep.get("target_pose") and s.get("assigned_reference") is None:
+            raise ValueError("Target-conditioned method needs the actual assigned reference at every step")
+        x=score_step(s["pose"],s["velocity"],ep["official_refs"],ep["initial_xy"],ep["official_bbox"],stable=ep["stable_check"],assigned_reference=s.get("assigned_reference") if ep.get("target_pose") else None)
         if i and x["success"] and hit is None:
             hit=i;result=x;before=prev;break
         before=prev;prev=x
