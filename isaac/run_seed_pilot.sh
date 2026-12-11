@@ -5,12 +5,16 @@ set -euo pipefail
 install_deps=0
 preflight_only=0
 executor_args=()
+visual_pilot=0
+rounds=9
+candidate_policy=vertical
 for arg in "$@"; do
     case "$arg" in
         --install-deps) install_deps=1 ;;
         --preflight-only) preflight_only=1 ;;
         --dls-v4) executor_args=(--ral-dls-v4) ;;
-        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4]"; exit 2 ;;
+        --visual-pilot) visual_pilot=1; executor_args=(--ral-dls-v4); rounds=5; candidate_policy=score ;;
+        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot]"; exit 2 ;;
     esac
 done
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -50,6 +54,26 @@ mkdir -p "$code" "$out"
 git -C "$checkout" archive --format=tar "$revision" RAL_Isaac/scripts RAL_Isaac/assets | tar -xf - -C "$code"
 printf '%s\n' "$revision" > "$code/.exported_revision"
 "$PYTHON" "$checkout/isaac/seed_pilot_overlay.py" "$code/RAL_Isaac/scripts"
+if (( ${#executor_args[@]} )); then
+    "$PYTHON" "$checkout/isaac/visual_pilot_overlay.py" "$code/RAL_Isaac/scripts"
+fi
+if (( visual_pilot )); then
+    # The archived 512-world result qualifies basic control only; it does
+    # not qualify this different vision-enabled URDF scene.
+    proof="$checkout/isaac/reports/sr5_benchmark/run_20261211T130123_uWYvI4/worlds_512/summary.json"
+    "$PYTHON" - "$proof" "$checkout" "$rounds" <<'PY' > "$out/visual_integration_qualification.json"
+import hashlib,json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);root=Path(sys.argv[2]);s=json.loads(p.read_text())
+assert s["status"]=="PASS" and s["worlds"]==512 and s["all_worlds_passed"]
+assert not s["rendering"] and not s["action_trace_replay"] and not s["graspnet"]
+files={k:hashlib.sha256((root/"isaac"/k).read_bytes()).hexdigest()
+       for k in ("ral_dls_motion.py","ral_native_guard.py","seed_pilot_overlay.py","visual_pilot_overlay.py")}
+print(json.dumps(dict(scope="basic_physics_only_vision_integration_unqualified",proof=str(p),
+                      proof_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),planned_rounds=int(sys.argv[3]),
+                      worlds=8,top_k=10,provider_budget=30,candidate_policy="score",source_hashes=files),indent=2))
+PY
+fi
 cd "$code/RAL_Isaac"
 "$PYTHON" -m compileall -q scripts/
 # The shared worker deliberately clears PYTHONPATH. Explicit dependency roots
@@ -142,10 +166,10 @@ set +e
   --manifest assets/gomp_manifest.json --contract assets/sr5_contract.json \
   --robot-urdf "$robot" --asset-root "$asset_root" \
   --graspnet-root "$grasp_root" --graspnet-checkpoint "$weights" --graspnet-python "$grasp_python" \
-  --objects "${objects[@]}" --num-envs 8 --rounds 9 --seed 309072 \
+  --objects "${objects[@]}" --num-envs 8 --rounds "$rounds" --seed 309072 \
   --seed-guided-pilot "${executor_args[@]}" --drop-mode support --reverse-per-positive 0 \
   --grasp-controller joint --robot-dynamics gomp --graspnet-collision-thresh .01 \
-  --candidate-policy vertical --min-down 0 --top-k 10 --archive-mode labeled \
+  --candidate-policy "$candidate_policy" --min-down 0 --top-k 10 --archive-mode labeled \
   --width 640 --height 480 --headless --enable_cameras --device cuda:0 --out "$out" --exit-on-complete \
   2>&1 | tee -a "$out/run.log"
 rc=${PIPESTATUS[0]}
