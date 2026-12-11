@@ -10,7 +10,10 @@ from ral_dls_motion import interpolate, rot_error
 
 @torch.no_grad()
 def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
-                  physics_dt,clearance,unsafe,kin,origins,progress=None):
+                  physics_dt,clearance,unsafe,kin,origins,progress=None,
+                  num_knots=4,joint_speed=.9,max_joint_jump=.85):
+    if not 4<=num_knots<=12 or not 0<joint_speed<=1.5 or not 0<max_joint_jump<=.85:
+        raise ValueError('Invalid bounded waypoint policy')
     device=active.device
     n=len(active)
     ids=torch.arange(n,device=device)
@@ -26,7 +29,8 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
         if progress is not None:progress(stage,**kw)
     # Reuse the solved intermediate IK configurations instead of throwing
     # them away and asking differential IK to cross the same wrist branch.
-    for frac in (.25,.5,.75,1.):
+    for k in range(1,num_knots+1):
+        frac=k/num_knots
         pp,qq=interpolate(p0,q0,goal_p,goal_q,torch.full((n,),frac,device=device))
         requested=ok.clone()
         if bool(ok.any()):
@@ -43,7 +47,7 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
                 z=clearance(fp+origins,fq)
                 min_clear=torch.minimum(min_clear,z)
                 geometry &= torch.isfinite(z)&(z>=.001)
-            ok &= solved&geometry&(jump<=.85)
+            ok &= solved&geometry&(jump<=max_joint_jump)
             qprev=torch.where(ok[:,None],sol,qprev)
             knots.append(dict(fraction=frac,requested=cpu(requested),ik_solved=cpu(solved),
                 pass_mask=cpu(ok),ik_position_error_m=cpu(pe),ik_rotation_error_rad=cpu(ae),
@@ -52,7 +56,7 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
             report("waypoint_ik_end",fraction=frac,admitted=int(ok.sum()))
         qrefs.append(qprev.clone())
     refs=torch.stack(qrefs,1)
-    segment_time=(1.5*(refs[:,1:]-refs[:,:-1]).abs().amax(2)/.9).clamp_min(.10)
+    segment_time=(1.5*(refs[:,1:]-refs[:,:-1]).abs().amax(2)/joint_speed).clamp_min(.10)
     ends=segment_time.cumsum(1)
     begins=ends-segment_time
     duration=ends[:,-1]
@@ -77,7 +81,7 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
         live &= ~unsafe_seen&~bad
         if not bool(live.any()):break
         elapsed=(k+1)*dt
-        seg=(elapsed>=ends).sum(1).clamp(max=3)
+        seg=(elapsed>=ends).sum(1).clamp(max=num_knots-1)
         f=((elapsed-begins[ids,seg])/segment_time[ids,seg]).clamp(0.,1.)
         f=f*f*(3.-2.*f)
         ref=refs[ids,seg]+f[:,None]*(refs[ids,seg+1]-refs[ids,seg])
@@ -109,4 +113,5 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
         peak_joint_reference_error_rad=cpu(max_track),
         min_finger_z_m=[float(x) if math.isfinite(x) else None for x in cpu(min_z)],
         control_substeps=substeps,physics_steps=steps,path_knots=knots,
-        waypoint_joint_speed_rad_s=.9,max_waypoint_joint_jump_rad=.85)
+        waypoint_joint_speed_rad_s=joint_speed,max_waypoint_joint_jump_rad=max_joint_jump,
+        waypoint_count=num_knots)
