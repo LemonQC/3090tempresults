@@ -13,8 +13,9 @@ run="$(cd -- "$run" && pwd -P)"
 cd "$checkout"
 dest="isaac/reports/vector_benchmark/$(basename "$run")"
 mkdir -p "$dest"
+python3 isaac/ral_vector_performance_report.py "$run" > "$dest/performance_report.json"
 shopt -s nullglob
-for f in "$run"/git_revision.txt "$run"/asset.txt "$run"/observation_tests.log "$run"/*_gpu.csv "$run"/*_gpu_error.txt; do
+for f in "$run"/git_revision.txt "$run"/asset.txt "$run"/calibration_source.txt "$run"/observation_tests.log "$run"/*_gpu.csv "$run"/*_gpu_error.txt; do
     [[ ! -f "$f" ]] || cp "$f" "$dest/"
 done
 for f in "$run"/reference.log "$run"/worlds_*.log; do
@@ -24,7 +25,7 @@ for d in "$run"/reference "$run"/worlds_*; do
     [[ -d "$d" ]] || continue
     sub="$dest/$(basename "$d")"
     mkdir -p "$sub"
-    for f in "$d"/summary.json "$d"/depth_calibration.json "$d"/observation_contract.json "$d"/mesh_inventory.json "$d"/reference_metrics.json "$d"/reference_depth_*.npz "$d"/live_visual.json "$d"/error.log "$d"/object_batch.json; do
+    for f in "$d"/summary.json "$d"/render_chunk_tuning.json "$d"/depth_calibration.json "$d"/observation_contract.json "$d"/mesh_inventory.json "$d"/reference_metrics.json "$d"/reference_depth_*.npz "$d"/live_visual.json "$d"/error.log "$d"/object_batch.json; do
         [[ ! -f "$f" ]] || cp "$f" "$sub/"
     done
 done
