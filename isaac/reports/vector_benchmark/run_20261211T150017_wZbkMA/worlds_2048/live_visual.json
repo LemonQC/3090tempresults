@@ -1,0 +1,7 @@
+{
+  "phase": "physics_and_partial_depth",
+  "unix_s": 1797001627.725176,
+  "worlds": 2048,
+  "control_step": 40,
+  "steps": 40
+}

@@ -1,0 +1,60 @@
+{
+  "trials": [
+    {
+      "chunk_worlds": 16,
+      "status": "PASS",
+      "seconds_per_scene": 1.2713711896600823,
+      "observations_s": 1610.8592177140333,
+      "valid_fraction": 1.0,
+      "free_bytes_before": 20104871936,
+      "estimated_transient_bytes": 135011840,
+      "peak_torch_allocated_bytes": 97379328,
+      "peak_torch_reserved_bytes": 121634816
+    },
+    {
+      "chunk_worlds": 32,
+      "status": "PASS",
+      "seconds_per_scene": 0.6973494826816022,
+      "observations_s": 2936.8344723288214,
+      "valid_fraction": 1.0,
+      "free_bytes_before": 19930808320,
+      "estimated_transient_bytes": 270023680,
+      "peak_torch_allocated_bytes": 126728704,
+      "peak_torch_reserved_bytes": 163577856
+    },
+    {
+      "chunk_worlds": 64,
+      "status": "PASS",
+      "seconds_per_scene": 0.5185548496277382,
+      "observations_s": 3949.4375599229757,
+      "valid_fraction": 1.0,
+      "free_bytes_before": 19807076352,
+      "estimated_transient_bytes": 540047360,
+      "peak_torch_allocated_bytes": 183621632,
+      "peak_torch_reserved_bytes": 226492416
+    },
+    {
+      "chunk_worlds": 128,
+      "status": "PASS",
+      "seconds_per_scene": 0.3268538416984181,
+      "observations_s": 6265.797548402847,
+      "valid_fraction": 1.0,
+      "free_bytes_before": 19591069696,
+      "estimated_transient_bytes": 1080094720,
+      "peak_torch_allocated_bytes": 303530496,
+      "peak_torch_reserved_bytes": 429916160
+    },
+    {
+      "chunk_worlds": 256,
+      "status": "PASS",
+      "seconds_per_scene": 0.2668613480248799,
+      "observations_s": 7674.397267187086,
+      "valid_fraction": 1.0,
+      "free_bytes_before": 19087753216,
+      "estimated_transient_bytes": 2160189440,
+      "peak_torch_allocated_bytes": 539365888,
+      "peak_torch_reserved_bytes": 832569344
+    }
+  ],
+  "selected_chunk_worlds": 256
+}

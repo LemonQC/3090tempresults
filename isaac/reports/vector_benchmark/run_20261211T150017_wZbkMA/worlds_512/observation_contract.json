@@ -1,0 +1,33 @@
+{
+  "protocol": "ral_depth_observation_v1",
+  "depth_units": "metres",
+  "optical_axes": "right_down_forward",
+  "point_frame": "SR5_base",
+  "native_resolution": [
+    640,
+    480
+  ],
+  "policy_resolution": [
+    160,
+    120
+  ],
+  "num_points": 512,
+  "crop_min": [
+    0.18,
+    -0.32,
+    -0.034999968669005316
+  ],
+  "crop_max": [
+    0.9,
+    0.32,
+    0.4500000313309947
+  ],
+  "actor_uses_segmentation": false,
+  "actor_uses_object_pose": false,
+  "simulation_camera_calibration_only": true,
+  "backend": "cuda",
+  "chunk_worlds": 256,
+  "asset_id": "gomp_seen_007",
+  "asset_sha256": "08d5f0fa45f2fa7420bc81a5b9be2677160d77af22461019dbcfdbb245b912dc",
+  "fast_render_requested": true
+}

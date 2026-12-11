@@ -1,0 +1,156 @@
+{
+  "profile": "cached_robot_3mm",
+  "robot_voxel_m": 0.003,
+  "static_ids": [
+    1,
+    16
+  ],
+  "static_vertices": 103597,
+  "static_triangles": 211472,
+  "dynamic_vertices": 33539,
+  "dynamic_triangles": 67708,
+  "meshes": [
+    {
+      "body": 1,
+      "kind": "static",
+      "input_vertices": 71892,
+      "input_triangles": 23964,
+      "vertices": 11974,
+      "triangles": 23964,
+      "voxel_m": 0.0,
+      "max_vertex_shift_m": 0.0
+    },
+    {
+      "body": 2,
+      "kind": "dynamic",
+      "input_vertices": 63078,
+      "input_triangles": 21026,
+      "vertices": 4705,
+      "triangles": 9505,
+      "voxel_m": 0.003,
+      "max_vertex_shift_m": 0.003089653328061104
+    },
+    {
+      "body": 3,
+      "kind": "dynamic",
+      "input_vertices": 125154,
+      "input_triangles": 41718,
+      "vertices": 7046,
+      "triangles": 14251,
+      "voxel_m": 0.003,
+      "max_vertex_shift_m": 0.0029111739713698626
+    },
+    {
+      "body": 4,
+      "kind": "dynamic",
+      "input_vertices": 71508,
+      "input_triangles": 23836,
+      "vertices": 5192,
+      "triangles": 10563,
+      "voxel_m": 0.003,
+      "max_vertex_shift_m": 0.0029249985236674547
+    },
+    {
+      "body": 5,
+      "kind": "dynamic",
+      "input_vertices": 44898,
+      "input_triangles": 14966,
+      "vertices": 3676,
+      "triangles": 7356,
+      "voxel_m": 0.003,
+      "max_vertex_shift_m": 0.003383817384019494
+    },
+    {
+      "body": 6,
+      "kind": "dynamic",
+      "input_vertices": 65688,
+      "input_triangles": 21896,
+      "vertices": 3392,
+      "triangles": 6840,
+      "voxel_m": 0.003,
+      "max_vertex_shift_m": 0.0028171127196401358
+    },
+    {
+      "body": 7,
+      "kind": "dynamic",
+      "input_vertices": 36690,
+      "input_triangles": 12230,
+      "vertices": 897,
+      "triangles": 1927,
+      "voxel_m": 0.003,
+      "max_vertex_shift_m": 0.0032590413466095924
+    },
+    {
+      "body": 8,
+      "kind": "dynamic",
+      "input_vertices": 21864,
+      "input_triangles": 7288,
+      "vertices": 407,
+      "triangles": 840,
+      "voxel_m": 0.003,
+      "max_vertex_shift_m": 0.0025093569420278072
+    },
+    {
+      "body": 9,
+      "kind": "dynamic",
+      "input_vertices": 8,
+      "input_triangles": 12,
+      "vertices": 8,
+      "triangles": 12,
+      "voxel_m": 0.0,
+      "max_vertex_shift_m": 0.0
+    },
+    {
+      "body": 10,
+      "kind": "dynamic",
+      "input_vertices": 8,
+      "input_triangles": 12,
+      "vertices": 8,
+      "triangles": 12,
+      "voxel_m": 0.0,
+      "max_vertex_shift_m": 0.0
+    },
+    {
+      "body": 12,
+      "kind": "dynamic",
+      "input_vertices": 8,
+      "input_triangles": 12,
+      "vertices": 8,
+      "triangles": 12,
+      "voxel_m": 0.0,
+      "max_vertex_shift_m": 0.0
+    },
+    {
+      "body": 13,
+      "kind": "dynamic",
+      "input_vertices": 8,
+      "input_triangles": 12,
+      "vertices": 8,
+      "triangles": 12,
+      "voxel_m": 0.0,
+      "max_vertex_shift_m": 0.0
+    },
+    {
+      "body": 15,
+      "kind": "dynamic",
+      "input_vertices": 8417,
+      "input_triangles": 16380,
+      "vertices": 8192,
+      "triangles": 16378,
+      "voxel_m": 0.0,
+      "max_vertex_shift_m": 0.0
+    },
+    {
+      "body": 16,
+      "kind": "static",
+      "input_vertices": 91782,
+      "input_triangles": 187508,
+      "vertices": 91623,
+      "triangles": 187508,
+      "voxel_m": 0.0,
+      "max_vertex_shift_m": 0.0
+    }
+  ],
+  "physics_meshes_changed": false,
+  "object_mesh_approximated": false
+}

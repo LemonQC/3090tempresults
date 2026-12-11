@@ -1,0 +1,991 @@
+{
+  "status": "PASS",
+  "selected_profile": "cached_robot_3mm",
+  "baseline_native": [
+    {
+      "configuration": 0,
+      "passed": 8,
+      "min_crop_iou": 0.9972556233406067,
+      "min_depth_within_20mm_fraction": 0.997248113155365,
+      "max_overlap_mae_m": 0.0012796611990779638,
+      "min_overlap_pixels": 4724,
+      "per_world_iou": [
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067
+      ],
+      "per_world_within_20mm": [
+        0.997248113155365,
+        0.9987298846244812,
+        0.9991532564163208,
+        0.9976714849472046,
+        0.999364972114563,
+        0.999364972114563,
+        0.9976714849472046,
+        0.9989416003227234
+      ]
+    },
+    {
+      "configuration": 1,
+      "passed": 8,
+      "min_crop_iou": 0.9968374371528625,
+      "min_depth_within_20mm_fraction": 0.9972504377365112,
+      "max_overlap_mae_m": 0.0013804534683004022,
+      "min_overlap_pixels": 4728,
+      "per_world_iou": [
+        0.9968374371528625,
+        0.9968374371528625,
+        0.9968374371528625,
+        0.9968374371528625,
+        0.9968374371528625,
+        0.9968374371528625,
+        0.9968374371528625,
+        0.9968374371528625
+      ],
+      "per_world_within_20mm": [
+        0.9972504377365112,
+        0.9987309575080872,
+        0.9991539716720581,
+        0.9976734519004822,
+        0.999365508556366,
+        0.999365508556366,
+        0.9976734519004822,
+        0.998942494392395
+      ]
+    },
+    {
+      "configuration": 2,
+      "passed": 8,
+      "min_crop_iou": 0.9959565997123718,
+      "min_depth_within_20mm_fraction": 0.9974358677864075,
+      "max_overlap_mae_m": 0.0012771013425663114,
+      "min_overlap_pixels": 4680,
+      "per_world_iou": [
+        0.9959565997123718,
+        0.9959565997123718,
+        0.9959565997123718,
+        0.9959565997123718,
+        0.9959565997123718,
+        0.9959565997123718,
+        0.9959565997123718,
+        0.9959565997123718
+      ],
+      "per_world_within_20mm": [
+        0.9974358677864075,
+        0.9989316463470459,
+        0.9993589520454407,
+        0.997863233089447,
+        0.9995726346969604,
+        0.9995726346969604,
+        0.997863233089447,
+        0.9991452693939209
+      ]
+    },
+    {
+      "configuration": 3,
+      "passed": 8,
+      "min_crop_iou": 0.9968560338020325,
+      "min_depth_within_20mm_fraction": 0.9972665905952454,
+      "max_overlap_mae_m": 0.0013672159984707832,
+      "min_overlap_pixels": 4756,
+      "per_world_iou": [
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325
+      ],
+      "per_world_within_20mm": [
+        0.9972665905952454,
+        0.9987384080886841,
+        0.9991589784622192,
+        0.9976871609687805,
+        0.999369204044342,
+        0.999369204044342,
+        0.9976871609687805,
+        0.9989486932754517
+      ]
+    }
+  ],
+  "worlds_with_visible_object": 8,
+  "worlds": 8,
+  "failures": {},
+  "candidate_profiles": {
+    "cached_exact": {
+      "geometry": {
+        "profile": "cached_exact",
+        "robot_voxel_m": 0.0,
+        "static_ids": [
+          1,
+          16
+        ],
+        "static_vertices": 103597,
+        "static_triangles": 211472,
+        "dynamic_vertices": 79714,
+        "dynamic_triangles": 159386,
+        "meshes": [
+          {
+            "body": 1,
+            "kind": "static",
+            "input_vertices": 71892,
+            "input_triangles": 23964,
+            "vertices": 11974,
+            "triangles": 23964,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 2,
+            "kind": "dynamic",
+            "input_vertices": 63078,
+            "input_triangles": 21026,
+            "vertices": 10515,
+            "triangles": 21026,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 3,
+            "kind": "dynamic",
+            "input_vertices": 125154,
+            "input_triangles": 41718,
+            "vertices": 20869,
+            "triangles": 41718,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 4,
+            "kind": "dynamic",
+            "input_vertices": 71508,
+            "input_triangles": 23836,
+            "vertices": 11920,
+            "triangles": 23836,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 5,
+            "kind": "dynamic",
+            "input_vertices": 44898,
+            "input_triangles": 14966,
+            "vertices": 7485,
+            "triangles": 14966,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 6,
+            "kind": "dynamic",
+            "input_vertices": 65688,
+            "input_triangles": 21896,
+            "vertices": 10950,
+            "triangles": 21896,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 7,
+            "kind": "dynamic",
+            "input_vertices": 36690,
+            "input_triangles": 12230,
+            "vertices": 6117,
+            "triangles": 12230,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 8,
+            "kind": "dynamic",
+            "input_vertices": 21864,
+            "input_triangles": 7288,
+            "vertices": 3634,
+            "triangles": 7288,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 9,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 10,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 12,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 13,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 15,
+            "kind": "dynamic",
+            "input_vertices": 8417,
+            "input_triangles": 16380,
+            "vertices": 8192,
+            "triangles": 16378,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 16,
+            "kind": "static",
+            "input_vertices": 91782,
+            "input_triangles": 187508,
+            "vertices": 91623,
+            "triangles": 187508,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          }
+        ],
+        "physics_meshes_changed": false,
+        "object_mesh_approximated": false
+      },
+      "native": [
+        {
+          "configuration": 0,
+          "passed": 8,
+          "min_crop_iou": 0.9972556233406067,
+          "min_depth_within_20mm_fraction": 0.997248113155365,
+          "max_overlap_mae_m": 0.001279738498851657,
+          "min_overlap_pixels": 4724,
+          "per_world_iou": [
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067
+          ],
+          "per_world_within_20mm": [
+            0.997248113155365,
+            0.9987298846244812,
+            0.9991532564163208,
+            0.9976714849472046,
+            0.999364972114563,
+            0.999364972114563,
+            0.9976714849472046,
+            0.9989416003227234
+          ]
+        },
+        {
+          "configuration": 1,
+          "passed": 8,
+          "min_crop_iou": 0.9968374371528625,
+          "min_depth_within_20mm_fraction": 0.9972504377365112,
+          "max_overlap_mae_m": 0.0013805301859974861,
+          "min_overlap_pixels": 4728,
+          "per_world_iou": [
+            0.9968374371528625,
+            0.9968374371528625,
+            0.9968374371528625,
+            0.9968374371528625,
+            0.9968374371528625,
+            0.9968374371528625,
+            0.9968374371528625,
+            0.9968374371528625
+          ],
+          "per_world_within_20mm": [
+            0.9972504377365112,
+            0.9987309575080872,
+            0.9991539716720581,
+            0.9976734519004822,
+            0.999365508556366,
+            0.999365508556366,
+            0.9976734519004822,
+            0.998942494392395
+          ]
+        },
+        {
+          "configuration": 2,
+          "passed": 8,
+          "min_crop_iou": 0.9959565997123718,
+          "min_depth_within_20mm_fraction": 0.9974358677864075,
+          "max_overlap_mae_m": 0.0012771770125254989,
+          "min_overlap_pixels": 4680,
+          "per_world_iou": [
+            0.9959565997123718,
+            0.9959565997123718,
+            0.9959565997123718,
+            0.9959565997123718,
+            0.9959565997123718,
+            0.9959565997123718,
+            0.9959565997123718,
+            0.9959565997123718
+          ],
+          "per_world_within_20mm": [
+            0.9974358677864075,
+            0.9989316463470459,
+            0.9993589520454407,
+            0.997863233089447,
+            0.9995726346969604,
+            0.9995726346969604,
+            0.997863233089447,
+            0.9991452693939209
+          ]
+        },
+        {
+          "configuration": 3,
+          "passed": 8,
+          "min_crop_iou": 0.9968560338020325,
+          "min_depth_within_20mm_fraction": 0.9972665905952454,
+          "max_overlap_mae_m": 0.0013672910863533616,
+          "min_overlap_pixels": 4756,
+          "per_world_iou": [
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325
+          ],
+          "per_world_within_20mm": [
+            0.9972665905952454,
+            0.9987384080886841,
+            0.9991589784622192,
+            0.9976871609687805,
+            0.999369204044342,
+            0.999369204044342,
+            0.9976871609687805,
+            0.9989486932754517
+          ]
+        }
+      ],
+      "fidelity": [
+        {
+          "configuration": 0,
+          "passed": 8,
+          "min_crop_iou": 1.0,
+          "min_within_5mm": 1.0,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 1.0,
+          "max_visible_object_mae_m": 7.264316082000732e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "configuration": 1,
+          "passed": 8,
+          "min_crop_iou": 1.0,
+          "min_within_5mm": 1.0,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 1.0,
+          "max_visible_object_mae_m": 8.568167686462402e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "configuration": 2,
+          "passed": 8,
+          "min_crop_iou": 1.0,
+          "min_within_5mm": 1.0,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 1.0,
+          "max_visible_object_mae_m": 8.009374141693115e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "configuration": 3,
+          "passed": 8,
+          "min_crop_iou": 1.0,
+          "min_within_5mm": 1.0,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 1.0,
+          "max_visible_object_mae_m": 7.450580596923828e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    "cached_robot_3mm": {
+      "geometry": {
+        "profile": "cached_robot_3mm",
+        "robot_voxel_m": 0.003,
+        "static_ids": [
+          1,
+          16
+        ],
+        "static_vertices": 103597,
+        "static_triangles": 211472,
+        "dynamic_vertices": 33539,
+        "dynamic_triangles": 67708,
+        "meshes": [
+          {
+            "body": 1,
+            "kind": "static",
+            "input_vertices": 71892,
+            "input_triangles": 23964,
+            "vertices": 11974,
+            "triangles": 23964,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 2,
+            "kind": "dynamic",
+            "input_vertices": 63078,
+            "input_triangles": 21026,
+            "vertices": 4705,
+            "triangles": 9505,
+            "voxel_m": 0.003,
+            "max_vertex_shift_m": 0.003089653328061104
+          },
+          {
+            "body": 3,
+            "kind": "dynamic",
+            "input_vertices": 125154,
+            "input_triangles": 41718,
+            "vertices": 7046,
+            "triangles": 14251,
+            "voxel_m": 0.003,
+            "max_vertex_shift_m": 0.0029111739713698626
+          },
+          {
+            "body": 4,
+            "kind": "dynamic",
+            "input_vertices": 71508,
+            "input_triangles": 23836,
+            "vertices": 5192,
+            "triangles": 10563,
+            "voxel_m": 0.003,
+            "max_vertex_shift_m": 0.0029249985236674547
+          },
+          {
+            "body": 5,
+            "kind": "dynamic",
+            "input_vertices": 44898,
+            "input_triangles": 14966,
+            "vertices": 3676,
+            "triangles": 7356,
+            "voxel_m": 0.003,
+            "max_vertex_shift_m": 0.003383817384019494
+          },
+          {
+            "body": 6,
+            "kind": "dynamic",
+            "input_vertices": 65688,
+            "input_triangles": 21896,
+            "vertices": 3392,
+            "triangles": 6840,
+            "voxel_m": 0.003,
+            "max_vertex_shift_m": 0.0028171127196401358
+          },
+          {
+            "body": 7,
+            "kind": "dynamic",
+            "input_vertices": 36690,
+            "input_triangles": 12230,
+            "vertices": 897,
+            "triangles": 1927,
+            "voxel_m": 0.003,
+            "max_vertex_shift_m": 0.0032590413466095924
+          },
+          {
+            "body": 8,
+            "kind": "dynamic",
+            "input_vertices": 21864,
+            "input_triangles": 7288,
+            "vertices": 407,
+            "triangles": 840,
+            "voxel_m": 0.003,
+            "max_vertex_shift_m": 0.0025093569420278072
+          },
+          {
+            "body": 9,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 10,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 12,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 13,
+            "kind": "dynamic",
+            "input_vertices": 8,
+            "input_triangles": 12,
+            "vertices": 8,
+            "triangles": 12,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 15,
+            "kind": "dynamic",
+            "input_vertices": 8417,
+            "input_triangles": 16380,
+            "vertices": 8192,
+            "triangles": 16378,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          },
+          {
+            "body": 16,
+            "kind": "static",
+            "input_vertices": 91782,
+            "input_triangles": 187508,
+            "vertices": 91623,
+            "triangles": 187508,
+            "voxel_m": 0.0,
+            "max_vertex_shift_m": 0.0
+          }
+        ],
+        "physics_meshes_changed": false,
+        "object_mesh_approximated": false
+      },
+      "native": [
+        {
+          "configuration": 0,
+          "passed": 8,
+          "min_crop_iou": 0.9972556233406067,
+          "min_depth_within_20mm_fraction": 0.997248113155365,
+          "max_overlap_mae_m": 0.0012846547178924084,
+          "min_overlap_pixels": 4724,
+          "per_world_iou": [
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067,
+            0.9972556233406067
+          ],
+          "per_world_within_20mm": [
+            0.997248113155365,
+            0.9987298846244812,
+            0.9991532564163208,
+            0.9976714849472046,
+            0.999364972114563,
+            0.999364972114563,
+            0.9976714849472046,
+            0.9989416003227234
+          ]
+        },
+        {
+          "configuration": 1,
+          "passed": 8,
+          "min_crop_iou": 0.9970476627349854,
+          "min_depth_within_20mm_fraction": 0.9972504377365112,
+          "max_overlap_mae_m": 0.0013885630760341883,
+          "min_overlap_pixels": 4728,
+          "per_world_iou": [
+            0.9970476627349854,
+            0.9970476627349854,
+            0.9970476627349854,
+            0.9970476627349854,
+            0.9970476627349854,
+            0.9970476627349854,
+            0.9970476627349854,
+            0.9970476627349854
+          ],
+          "per_world_within_20mm": [
+            0.9972504377365112,
+            0.9987309575080872,
+            0.9991539716720581,
+            0.9976734519004822,
+            0.999365508556366,
+            0.999365508556366,
+            0.9976734519004822,
+            0.998942494392395
+          ]
+        },
+        {
+          "configuration": 2,
+          "passed": 8,
+          "min_crop_iou": 0.9961685538291931,
+          "min_depth_within_20mm_fraction": 0.9974358677864075,
+          "max_overlap_mae_m": 0.0012861135182902217,
+          "min_overlap_pixels": 4680,
+          "per_world_iou": [
+            0.9961685538291931,
+            0.9961685538291931,
+            0.9961685538291931,
+            0.9961685538291931,
+            0.9961685538291931,
+            0.9961685538291931,
+            0.9961685538291931,
+            0.9961685538291931
+          ],
+          "per_world_within_20mm": [
+            0.9974358677864075,
+            0.9989316463470459,
+            0.9993589520454407,
+            0.997863233089447,
+            0.9995726346969604,
+            0.9995726346969604,
+            0.997863233089447,
+            0.9991452693939209
+          ]
+        },
+        {
+          "configuration": 3,
+          "passed": 8,
+          "min_crop_iou": 0.9968560338020325,
+          "min_depth_within_20mm_fraction": 0.9972665905952454,
+          "max_overlap_mae_m": 0.0013775147963315248,
+          "min_overlap_pixels": 4756,
+          "per_world_iou": [
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325,
+            0.9968560338020325
+          ],
+          "per_world_within_20mm": [
+            0.9972665905952454,
+            0.9987384080886841,
+            0.9991589784622192,
+            0.9976871609687805,
+            0.999369204044342,
+            0.999369204044342,
+            0.9976871609687805,
+            0.9989486932754517
+          ]
+        }
+      ],
+      "fidelity": [
+        {
+          "configuration": 0,
+          "passed": 8,
+          "min_crop_iou": 1.0,
+          "min_within_5mm": 0.9993656277656555,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 1.0,
+          "max_visible_object_mae_m": 7.264316082000732e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "configuration": 1,
+          "passed": 8,
+          "min_crop_iou": 0.9997887015342712,
+          "min_within_5mm": 1.0,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 0.9967213273048401,
+          "max_visible_object_mae_m": 8.568167686462402e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "configuration": 2,
+          "passed": 8,
+          "min_crop_iou": 0.9997867941856384,
+          "min_within_5mm": 0.999360203742981,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 0.9960784316062927,
+          "max_visible_object_mae_m": 8.009374141693115e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "configuration": 3,
+          "passed": 8,
+          "min_crop_iou": 1.0,
+          "min_within_5mm": 0.9995797276496887,
+          "min_object_iou": 1.0,
+          "min_moving_robot_iou": 1.0,
+          "max_visible_object_mae_m": 7.450580596923828e-08,
+          "reference_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "optimized_object_pixels": [
+            72,
+            80,
+            81,
+            64,
+            72,
+            72,
+            64,
+            74
+          ],
+          "per_world_object_iou": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    }
+  },
+  "threshold": {
+    "crop_iou": 0.98,
+    "within_5mm_fraction": 0.99,
+    "object_iou": 0.95,
+    "moving_robot_iou": 0.95,
+    "visible_object_mae_m": 0.005
+  },
+  "scope": "Optimized visual mesh fidelity versus full-mesh native-qualified renderer. Body IDs are diagnostics only."
+}
