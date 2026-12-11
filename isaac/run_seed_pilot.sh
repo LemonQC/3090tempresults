@@ -113,8 +113,10 @@ if ! preflight; then
         fi
     fi
     if ! module_check open3d; then
-        # Only install Open3D if the existing runtime cannot import it.
-        if ! run_grasp_python -m pip install --disable-pip-version-check --target "$stage" --constraint "$constraints" 'open3d==0.19.0' 2>&1 | tee -a "$out/graspnet_install.log" | tee -a "$out/run.log"; then
+        # Baseline collision detection uses only CPU geometry.PointCloud voxel
+        # downsampling; the official CPU-only wheel provides the same API.
+        # Linux cp310: 99.6 MB instead of the 447.7 MB CUDA wheel.
+        if ! run_grasp_python -m pip install --disable-pip-version-check --progress-bar on --timeout 60 --retries 3 --target "$stage" --constraint "$constraints" 'open3d-cpu==0.19.0' 2>&1 | tee -a "$out/graspnet_install.log" | tee -a "$out/run.log"; then
             echo "Open3D install failed; staging left at $stage."
             preflight_failed
         fi
