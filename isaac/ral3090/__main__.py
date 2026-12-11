@@ -15,7 +15,7 @@ PLATFORM=Path(os.environ["SRNEW_ROOT"])
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage",choices=("manifest","pilot","collect","recover","shape-audit","gpu-audit",
-                                    "gpu-qualification","gpu-collect","gpu-seed","gpu-reverse","gpu-pair"))
+                                    "gpu-qualification","gpu-collect","gpu-seed","gpu-reverse","gpu-pair","gpu-visual"))
     p.add_argument("--out",required=True,type=Path)
     p.add_argument("--observation",choices=("cad","rgbd","wrist"),default="cad")
     p.add_argument("--physics",choices=("cpu","cuda:0"),default="cpu")
@@ -23,6 +23,14 @@ def main():
     p.add_argument("--multi-view",action="store_true")
     p.add_argument("--repeats",type=int,default=1)
     p.add_argument("--worlds",type=int,default=128)
+    p.add_argument("--visual-reference",action="store_true")
+    p.add_argument("--visual-calibration",type=Path)
+    p.add_argument("--visual-asset",default="gomp_seen_007")
+    p.add_argument("--visual-steps",type=int,default=40)
+    p.add_argument("--visual-width",type=int,default=160)
+    p.add_argument("--visual-height",type=int,default=120)
+    p.add_argument("--render-chunk",type=int,default=16)
+    p.add_argument("--raster-backend",choices=("cuda","gl"),default="cuda")
     p.add_argument("--dls-mode",choices=("substep","control"),default="substep")
     p.add_argument("--closed-loop",action="store_true",help="Use new live Cartesian DLS rather than a saved action trace in gpu-audit")
     p.add_argument("--source-slot",type=int,default=0)
@@ -69,6 +77,15 @@ def main():
         p.error("a live physical bank is supported only for RAL PPO recovery")
     if a.stage=="shape-audit" and not a.manifest:
         p.error("shape-audit requires --manifest with the frozen asset list")
+    if a.stage=="gpu-visual":
+        if not 1<=a.worlds<=2048 or not 1<=a.visual_steps<=1000 or not 1<=a.render_chunk<=64:
+            p.error("gpu-visual requires 1..2048 worlds, 1..1000 control steps and 1..64 render chunk")
+        if not 32<=a.visual_width<=640 or not 32<=a.visual_height<=480 or a.visual_width*3!=a.visual_height*4:
+            p.error("gpu-visual requires a 4:3 policy resolution in supported bounds")
+        if a.visual_reference and (a.worlds>8 or a.visual_calibration):
+            p.error("Native-camera reference requires at most 8 worlds and no imported calibration")
+        if not a.visual_reference and not a.visual_calibration:
+            p.error("Scale run requires the passed reference calibration")
     if a.stage=="gpu-audit":
         if min(a.worlds,a.repeats)<1 or a.worlds>512:
             p.error("gpu-audit requires 1..512 worlds and positive repeat count")
@@ -94,7 +111,7 @@ def main():
         return
     from isaaclab.app import AppLauncher
     app=AppLauncher(headless=True,device="cuda:0" if a.stage.startswith("gpu-") else a.physics,
-                    enable_cameras=a.stage not in ("shape-audit","gpu-audit"),
+                    enable_cameras=a.visual_reference if a.stage=="gpu-visual" else a.stage not in ("shape-audit","gpu-audit"),
                     kit_args=os.environ["SRNEW_KIT_ARGS"]).app
     status=1
     try:
@@ -116,6 +133,10 @@ def main():
         elif a.stage=="shape-audit":
             from .audit_shapes import run
             run(a.manifest.resolve(),out/"CROSS_SPLIT_GEOMETRY.json")
+        elif a.stage=="gpu-visual":
+            from .gpu_visual_benchmark import run
+            run(manifest,out,a.worlds,a.visual_steps,a.visual_asset,a.visual_calibration,a.visual_reference,
+                width=a.visual_width,height=a.visual_height,chunk_worlds=a.render_chunk,backend=a.raster_backend)
         elif a.stage=="gpu-qualification":
             from .gpu_qualification import run
             run(settings,manifest,a.source[0].resolve(),out)
