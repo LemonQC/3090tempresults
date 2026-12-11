@@ -1,0 +1,19 @@
+{
+  "scope": "basic_physics_only_vision_integration_unqualified",
+  "proof": "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/isaac/reports/sr5_benchmark/run_20261211T130123_uWYvI4/worlds_512/summary.json",
+  "proof_sha256": "1635cad096428d5209ec645389fe7d8fbd46cbb6fe6ae7a7524c8f6eee2dd7cf",
+  "planned_rounds": 5,
+  "worlds": 8,
+  "visual_v2": true,
+  "top_k": 10,
+  "provider_budget": 30,
+  "candidate_policy": "score",
+  "source_hashes": {
+    "ral_dls_motion.py": "01514732cb6c6803d9781aea85e0d07b12d714bbf622a33917fab99d85c3e919",
+    "ral_native_guard.py": "e4654b0e50011e425982a45f1d5b7b40da7725c47dc1e6ab3cdf9f9279cd8bdf",
+    "seed_pilot_overlay.py": "4d6b091e75665471ae1a5c544c1ef312c2bec08914d8c537800bee00bbc6e81e",
+    "visual_pilot_overlay.py": "dd47496e1e00bf5ab5ad02e8a75e198859726c031f65ccc6f64bd59b8c8a8f6b",
+    "ral_pregrasp_waypoints.py": "5eaa2dd0a111cd57f978b933e8acf226df120432e1eeba96f51a8bbabc00aa92",
+    "visual_v2_overlay.py": "29e84ea29b51fe7c35736325828737d792d81cbec61078501d596b1953342d24"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "round": 4,
+  "batch": "r0000004_random",
+  "stage": "round_committed",
+  "physics_world_steps": 283136,
+  "candidate_attempts": 102,
+  "wall_time": 1796996733.1194541,
+  "seconds": 171.97
+}

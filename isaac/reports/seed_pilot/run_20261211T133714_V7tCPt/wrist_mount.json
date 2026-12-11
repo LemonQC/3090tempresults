@@ -1,0 +1,35 @@
+{
+  "protocol": "physx_optical_sync_v2",
+  "optical_link": "ral_optical",
+  "live_link": "ral_optical",
+  "live_link_index": 11,
+  "link_to_optical": [
+    [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "render_camera": "detached_world_pose",
+  "pose_position_tolerance_m": 0.002,
+  "pose_rotation_tolerance_rad": 0.01
+}

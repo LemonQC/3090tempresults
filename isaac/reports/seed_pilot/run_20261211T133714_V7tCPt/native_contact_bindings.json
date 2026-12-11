@@ -1,0 +1,14 @@
+{
+  "worlds": 8,
+  "table_filter_example": [
+    "/World/envs/env_000000/Table/geometry/mesh"
+  ],
+  "robot_links_per_world": 15,
+  "contact_capacity": 7680,
+  "support_binding": "exact_per_body",
+  "table_source": "USD_collision_ancestors",
+  "support_sensor_example": "/World/envs/env_000000/Object",
+  "table_filter_count": 1,
+  "ground_filter_count": 0,
+  "scope": "native contacts; fixed/adjacent self-pairs excluded; no geometric collision-free guarantee"
+}
