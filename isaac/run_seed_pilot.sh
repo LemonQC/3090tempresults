@@ -4,11 +4,13 @@ set -euo pipefail
 # Network/package installation is opt-in; never modify the existing CUDA env.
 install_deps=0
 preflight_only=0
+executor_args=()
 for arg in "$@"; do
     case "$arg" in
         --install-deps) install_deps=1 ;;
         --preflight-only) preflight_only=1 ;;
-        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only]"; exit 2 ;;
+        --dls-v4) executor_args=(--ral-dls-v4) ;;
+        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4]"; exit 2 ;;
     esac
 done
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -141,7 +143,7 @@ set +e
   --robot-urdf "$robot" --asset-root "$asset_root" \
   --graspnet-root "$grasp_root" --graspnet-checkpoint "$weights" --graspnet-python "$grasp_python" \
   --objects "${objects[@]}" --num-envs 8 --rounds 9 --seed 309072 \
-  --seed-guided-pilot --drop-mode support --reverse-per-positive 0 \
+  --seed-guided-pilot "${executor_args[@]}" --drop-mode support --reverse-per-positive 0 \
   --grasp-controller joint --robot-dynamics gomp --graspnet-collision-thresh .01 \
   --candidate-policy vertical --min-down 0 --top-k 10 --archive-mode labeled \
   --width 640 --height 480 --headless --enable_cameras --device cuda:0 --out "$out" --exit-on-complete \
