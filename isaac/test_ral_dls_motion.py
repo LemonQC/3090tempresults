@@ -58,6 +58,26 @@ def main():
         _,mid=interpolate(p,q,p,-q,torch.full((n,),.5))
         assert bool((rot_error(q,mid).norm(dim=-1)<1e-5).all())
         print(f"PASS CPU DLS logic n={n} active_success={int(expected.sum())} blocked={int(blocked.sum())} unsafe={int(unsafe.sum())}",flush=True)
+    # The procedural fixture is not a replay of an exact 3-D resting pose.
+    # Test the separate geometry gate across a 512-world batch.
+    from ral_fixture_gate import fixture_position_checks
+    n=512
+    origins=torch.zeros(n,3)
+    origins[:,0]=torch.arange(n)*2.
+    origins[:,2]=.5
+    expected=origins+torch.tensor([.50,0.,.03])
+    pose=torch.cat((expected.clone(),torch.tensor([1.,0.,0.,0.]).expand(n,-1)),1)
+    pose[:,2]+=.006
+    force=torch.tensor([.8,0.]).expand(n,-1).clone()
+    pose[0,0]+=.010
+    pose[1,2]+=.025
+    force[2,1]=.8
+    xy,bottom,ground,gap=fixture_position_checks(pose,expected,origins,torch.tensor([.04,.04,.06]),0.,force)
+    assert not xy[0] and bool(xy[1:].all())
+    assert not bottom[1] and bool(bottom[torch.arange(n)!=1].all())
+    assert not ground[2] and bool(ground[torch.arange(n)!=2].all())
+    assert torch.allclose(gap[3:],torch.full((n-3,),.006),atol=1e-6)
+    print("PASS CPU fixture XY, rotated bottom, ground rejection n=512; native support and stability checked separately",flush=True)
     print("CPU_DLS_UNIT_TESTS_PASS; not physical SR5 validation",flush=True)
 
 
