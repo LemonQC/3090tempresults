@@ -50,7 +50,20 @@ def cpu_tests():
     decoded=MotionContract().decode(torch.ones((1,6)))
     assert abs(float(decoded[:,:3].norm())-.01)<1e-6
     assert abs(float(decoded[:,3:].norm())-.03)<1e-6
-    print("PASS CPU real millimetres / sim metres parity, optical XYZ, empty mask, calibrated resizing, actor sensor contract and motion cap",flush=True)
+    from ral_nvdr_optimized import compact_mesh,quaternion_matrix
+    import numpy as np
+    v=np.array([[0,0,0],[1,0,0],[0,1,0],[0,0,0],[1,0,0]],dtype=np.float32)
+    f=np.array([[0,1,2],[3,4,2]],dtype=np.int32)
+    vv,ff,stats=compact_mesh(v,f)
+    assert len(vv)==3 and len(ff)==1 and stats["max_vertex_shift_m"]==0
+    v[3]=[.001,0,0]
+    vv,ff,stats=compact_mesh(v,f,.003)
+    assert len(vv)==3 and len(ff)==1 and stats["max_vertex_shift_m"]<=.001
+    from ral_dls_motion import qapply
+    qq=torch.tensor([[1.,0,0,0],[.70710678,0,0,.70710678]])
+    vec=torch.tensor([[.2,.4,.6],[.3,-.4,.2]])
+    assert torch.allclose((quaternion_matrix(qq)@vec[...,None])[...,0],qapply(qq,vec),atol=1e-6)
+    print("PASS CPU deployment depth contract, exact mesh welding, bounded clustering and quaternion matrix transform",flush=True)
 
 
 def cuda_tests(backend):
@@ -79,7 +92,21 @@ def cuda_tests(backend):
     base=torch.tensor([[2.,3.,4.,1,0,0,0]],device=dev).repeat(4,1)
     world=pose.clone();world[:,:,:3]+=base[:,None,:3]
     assert torch.allclose(poses_in_base(world,base),pose,atol=1e-6)
-    print("PASS CUDA live raster depth, near/far occlusion, per-world variation, base frame",flush=True)
+    from ral_nvdr_optimized import CachedNvdrDepthRenderer
+    cached=CachedNvdrDepthRenderer([(0,near),(1,far)],tri,obs,static_ids=(1,),object_id=0,
+                                    backend=backend,chunk_worlds=4)
+    full,full_body=ren.depth(pose,return_body=True)
+    fast,fast_body=cached.depth(pose,return_body=True)
+    assert torch.allclose(full,fast,atol=1e-5)
+    assert torch.equal(full_body,fast_body)
+    assert fast_body[:,24,32].tolist()==[0,1,0,1]
+    moved=pose.clone();moved[:,1,2]+=.01
+    try:cached.depth(moved)
+    except RuntimeError:pass
+    else:raise AssertionError("Moving static geometry must invalidate its cache")
+    cached.invalidate_static()
+    assert torch.allclose(ren.depth(moved),cached.depth(moved),atol=1e-5)
+    print("PASS CUDA raster depth, cached static occlusion parity, body diagnostics, cache invalidation, base frame",flush=True)
 
 
 if __name__=="__main__":
