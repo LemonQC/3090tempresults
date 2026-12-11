@@ -46,19 +46,45 @@ class JointIK:
         jac=torch.cat((jv,w),-1).transpose(1,2)
         return p,quat_from_matrix(rot),jac
 
-    def solve(self, gp, gq, current, active):
+    def solve(self, gp, gq, current, active, *, max_worlds=128, progress=None):
+        """Bound solver batches without reducing seed count or IK tolerance.
+
+        All scene worlds still execute physics concurrently. Only offline
+        multi-start path admission is split into at most 128 worlds (1024
+        seeds) per numerical solve. The original solve is preserved for
+        batches at or below this limit.
+        """
         n=len(current);dev=current.device
-        idx=torch.arange(n,device=dev)
+        if len(self.home)!=n or max_worlds<1:
+            raise ValueError("Invalid IK batch or chunk size")
+        results=[]
+        for begin in range(0,n,max_worlds):
+            end=min(n,begin+max_worlds)
+            idx=torch.arange(begin,end,device=dev)
+            if progress is not None:
+                progress("ik_chunk_begin",begin=begin,end=end,worlds=n)
+            r=self._solve_chunk(gp[begin:end],gq[begin:end],current[begin:end],active[begin:end],idx)
+            results.append(r)
+            if progress is not None:
+                progress("ik_chunk_end",begin=begin,end=end,worlds=n,iterations=r[4],
+                         solved=int(r[1].sum()))
+        return (*[torch.cat([r[i] for r in results],dim=0) for i in range(4)],
+                max(r[4] for r in results))
+
+    def _solve_chunk(self, gp, gq, current, active, idx):
+        n=len(current);dev=current.device
+        local=torch.arange(n,device=dev)
         # Deterministic alternate initializations, no manipulation heuristics.
         shifts=current.new_tensor([[0,0,0,0,0,0],[0,.45,-.45,0,0,0],
             [0,-.45,.45,0,0,0],[0,0,0,1.2,0,-1.2],[0,0,0,-1.2,0,1.2],
             [.5,0,0,0,0,0],[-.5,0,0,0,0,0]])
         seeds=len(shifts)+1
         ids=idx.repeat_interleave(seeds)
-        init=torch.cat((current[:,None,:],self.home[:,None,:]+shifts[None]),1)
+        local_ids=local.repeat_interleave(seeds)
+        init=torch.cat((current[:,None,:],self.home[idx,None,:]+shifts[None]),1)
         lo=self.limits[ids,:,0];hi=self.limits[ids,:,1]
         q=init.reshape(-1,6).clamp(min=lo,max=hi)
-        pgoal=gp[ids];rgoal=gq[ids];start=current[ids]
+        pgoal=gp[local_ids];rgoal=gq[local_ids];start=current[local_ids]
         best=q.clone();bc=torch.full((len(q),),float("inf"),device=dev)
         weight=q.new_tensor([1,1,1,.3,.3,.3])
         for k in range(120):
@@ -75,11 +101,11 @@ class JointIK:
             sol,info=torch.linalg.solve_ex(jw@jt+.025**2*self.eye6,v.unsqueeze(-1))
             dq=(jt@sol).squeeze(-1)
             dq=torch.nan_to_num(dq,nan=0.,posinf=0.,neginf=0.).clamp(-.18,.18)
-            q=torch.where((done|(info!=0)|~active[ids])[:,None],q,(q+dq).clamp(min=lo,max=hi))
+            q=torch.where((done|(info!=0)|~active[local_ids])[:,None],q,(q+dq).clamp(min=lo,max=hi))
         p,r,_=self.fk(best,ids)
         pe=(p-pgoal).norm(dim=1);ae=orientation_error(rgoal,r).norm(dim=1)
         ok=(pe<.003)&(ae<.025)&torch.isfinite(best).all(1)
         # Prefer a nearby configuration among valid solutions.
         cost=torch.where(ok,(best-start).norm(dim=1),1e3+pe+ae).reshape(n,seeds)
-        sel=idx*seeds+cost.argmin(1)
+        sel=local*seeds+cost.argmin(1)
         return best[sel],ok[sel]&active,pe[sel],ae[sel],k+1
