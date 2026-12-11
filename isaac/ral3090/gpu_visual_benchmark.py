@@ -39,7 +39,7 @@ def report_progress(out,phase,**fields):
 
 @torch.no_grad()
 def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False,
-        width=160,height=120,chunk_worlds=16,backend="cuda",tune_chunks=False,fast_render=False):
+        width=160,height=120,chunk_worlds=16,backend="cuda",tune_chunks=False,fast_render=False,focus_sampling=False):
     import isaaclab.sim as sim_utils
     from isaaclab.envs import ManagerBasedEnv
     from isaaclab.managers import ObservationGroupCfg,ObservationTermCfg
@@ -47,6 +47,8 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
     from isaaclab.utils.math import matrix_from_quat
     from lib.tasks.sr5.sr5_gomp_env_cfg import SR5GOMPEnvCfg
     from .gpu_audit import configure_gpu_anchors,joint_observation
+    if focus_sampling and not fast_render:
+        raise ValueError("Focus-sampling audit requires the qualified fast renderer")
     if reference and calibration_path is not None:
         raise ValueError("Reference run obtains its calibration from live native RGB-D")
     if not reference and calibration_path is None:
@@ -208,7 +210,15 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
             calib=DepthCalibration.from_json(calibration_path)
             crop_min=tuple(checked["crop_min"]);crop_max=tuple(checked["crop_max"])
             atomic_json(out/"depth_calibration.json",asdict(calib))
-        obs=DepthObservation(calib,width=width,height=height,num_points=512,crop_min=crop_min,crop_max=crop_max,device=device)
+        obs_args=dict(width=width,height=height,num_points=512,crop_min=crop_min,crop_max=crop_max,device=device)
+        focus_range=(table_top+.006,table_top+.30) if focus_sampling else None
+        if focus_sampling and not reference:
+            proof_sampling=checked.get("sampling")
+            if not proof_sampling or proof_sampling.get("profile")!="tabletop_focus_v1" or proof_sampling.get("status")!="PASS":
+                raise RuntimeError("Focus sampling requires its own reference visibility audit")
+            focus_range=tuple(proof_sampling["focus_z_range_m"])
+        obs=DepthObservation(calib,**obs_args,focus_z_range_m=focus_range)
+        uniform_obs=DepthObservation(calib,**obs_args) if focus_sampling and reference else None
         profile="full_mesh"
         static_ids=(robot.body_names.index("xMateSR5_base"),body_count+1) if fast_render else ()
         def make_fast(name):
@@ -231,7 +241,9 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                     actor_uses_segmentation=False,actor_uses_object_pose=False,
                     simulation_camera_calibration_only=True,backend=backend,chunk_worlds=chunk_worlds,
                     asset_id=asset_id,asset_sha256=asset["source_sha256"],
-                    fast_render_requested=fast_render))
+                    fast_render_requested=fast_render,
+                    sampling_profile="tabletop_focus_v1" if focus_sampling else "uniform_v1",
+                    focus_z_range_m=focus_range,focus_points=obs.focus_points,context_points=512-obs.focus_points))
         if reference:
             report_progress(out,"native_depth_comparison",worlds=n)
             # Evaluate two actual robot configurations, not a reference image
@@ -277,6 +289,31 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                     max_visible_object_mae_m=float(obj_mae.max()),
                     reference_object_pixels=obj_n.cpu().tolist(),optimized_object_pixels=obj2_n.cpu().tolist(),
                     per_world_object_iou=obj_iou.cpu().tolist())
+            def sampling_metrics(depth,owner,tick):
+                # Both observation adapters consume ONLY the same metric
+                # depth. Renderer body IDs score sampled pixels afterwards;
+                # no object ID or mask is supplied to the sampler or actor.
+                gen0=torch.Generator(device=device).manual_seed(309072+tick)
+                gen1=torch.Generator(device=device).manual_seed(309072+tick)
+                a=uniform_obs.from_metric_depth(depth,generator=gen0,diagnostic_indices=True)
+                b=obs.from_metric_depth(depth,generator=gen1,diagnostic_indices=True)
+                _,valid=obs.dense(depth)
+                target=valid&(owner.flatten(1)==body_count)
+                visible=target.sum(1)
+                def count(x):
+                    index=x["sample_pixel_indices"]
+                    safe=index.clamp_min(0)
+                    hit=(index>=0)&target.gather(1,safe)
+                    ordered=torch.where(hit,index,torch.full_like(index,-1)).sort(dim=1).values
+                    unique=(ordered>=0)
+                    unique[:,1:] &= ordered[:,1:]!=ordered[:,:-1]
+                    return hit.sum(1).cpu().tolist(),unique.sum(1).cpu().tolist()
+                ac,au=count(a);bc,bu=count(b)
+                return dict(configuration=tick,visible_object_pixels=visible.cpu().tolist(),
+                    all_visible_pixels=a["visible_pixels"].cpu().tolist(),
+                    focus_visible_pixels=b["focus_pixels"].cpu().tolist(),
+                    uniform_sampled_object_points=ac,uniform_unique_object_pixels=au,
+                    focus_sampled_object_points=bc,focus_unique_object_pixels=bu)
             comparisons=[]
             candidates={}
             failures={}
@@ -284,7 +321,7 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                 for name in ("cached_exact","cached_robot_3mm"):
                     try:
                         candidate=make_fast(name)
-                        candidates[name]=dict(renderer=candidate,geometry=candidate.stats,native=[],fidelity=[])
+                        candidates[name]=dict(renderer=candidate,geometry=candidate.stats,native=[],fidelity=[],sampling=[])
                     except (ValueError,RuntimeError) as exc:
                         failures[name]=repr(exc)
             visible_object=torch.zeros(n,device=device,dtype=torch.bool)
@@ -311,6 +348,7 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                             optimized,fast_id=render_batch(info["renderer"],pose,True)
                             info["native"].append(native_metrics(native,optimized,tick))
                             info["fidelity"].append(optimization_metrics(lightweight,owner,optimized,fast_id,tick))
+                            if focus_sampling:info["sampling"].append(sampling_metrics(optimized,fast_id,tick))
                         except (ValueError,RuntimeError) as exc:
                             failures[name]=repr(exc)
                 else:
@@ -321,6 +359,7 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                                     native=native[first].cpu().numpy(),lightweight=lightweight[first].cpu().numpy())
             baseline_ok=all(c["passed"]==n for c in comparisons)
             optimization_status=None
+            sampling=None
             if fast_render:
                 eligible=[]
                 if baseline_ok and bool(visible_object.all()):
@@ -335,6 +374,28 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                     selected_comparisons=candidates[profile]["native"]
                 else:selected_comparisons=comparisons
                 optimization_status="PASS" if eligible else "FAIL"
+                if focus_sampling:
+                    cases=candidates[profile]["sampling"] if eligible else []
+                    flat=lambda key:[v for frame in cases for v in frame[key]]
+                    visible=flat("visible_object_pixels")
+                    base=flat("uniform_unique_object_pixels")
+                    focused=flat("focus_unique_object_pixels")
+                    valid_rows=[i for i,v in enumerate(visible) if v>=16]
+                    base_sum=sum(base[i] for i in valid_rows)
+                    focus_sum=sum(focused[i] for i in valid_rows)
+                    improvement=focus_sum/max(base_sum,1)
+                    # This is a preliminary observability check, not a
+                    # manipulation success or object-recognition metric.
+                    passed=bool(valid_rows) and focus_sum>=2*max(base_sum,1) and all(focused[i]>=8 for i in valid_rows)
+                    sampling=dict(profile="tabletop_focus_v1",status="PASS" if passed else "FAIL",
+                        focus_z_range_m=focus_range,focus_points=obs.focus_points,context_points=512-obs.focus_points,
+                        eligible_frames=len(valid_rows),unique_object_pixel_improvement=improvement,
+                        uniform_unique_object_pixels_mean=base_sum/max(len(valid_rows),1),
+                        focus_unique_object_pixels_mean=focus_sum/max(len(valid_rows),1),
+                        min_focus_unique_object_pixels=min((focused[i] for i in valid_rows),default=0),
+                        frames=cases,threshold=dict(min_visible_object_pixels=16,min_unique_coverage_ratio=2.,min_unique_object_pixels=8),
+                        scope="Single asset, limited poses; renderer IDs score coverage only, not sampler inputs.")
+                    atomic_json(out/"sampling_quality.json",sampling)
                 atomic_json(out/"renderer_qualification.json",dict(status=optimization_status,
                     selected_profile=profile,baseline_native=comparisons,
                     worlds_with_visible_object=int(visible_object.sum()),worlds=n,failures=failures,
@@ -343,10 +404,11 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                                    moving_robot_iou=.95,visible_object_mae_m=.005),
                     scope="Optimized visual mesh fidelity versus full-mesh native-qualified renderer. Body IDs are diagnostics only."))
             else:selected_comparisons=comparisons
-            status="PASS" if baseline_ok and (not fast_render or optimization_status=="PASS") else "FAIL"
+            status="PASS" if baseline_ok and (not fast_render or optimization_status=="PASS") and (not focus_sampling or sampling["status"]=="PASS") else "FAIL"
             result=dict(protocol="ral_native_depth_crosscheck_v1",status=status,worlds=n,asset_id=asset_id,
                         asset_sha256=asset["source_sha256"],source_mesh_counts=[inventory["vertices"],inventory["triangles"]],
                         renderer_profile=profile,optimization_status=optimization_status,
+                        sampling={k:v for k,v in sampling.items() if k!="frames"} if sampling is not None else None,
                         policy_resolution=[width,height],crop_min=crop_min,crop_max=crop_max,
                         scene_setup_seconds=setup,comparisons=selected_comparisons,
                         threshold=dict(crop_iou=.80,within_20mm_fraction=.90,mean_abs_error_m=.015),
@@ -458,6 +520,7 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                     scene_setup_seconds=setup,physics_dt=dt,control_period_s=dt*sub,
                     phases=phases,vertices=inventory["vertices"],triangles=inventory["triangles"],
                     renderer_profile=profile,working_vertices=working_vertices,working_triangles=working_triangles,
+                    sampling_profile="tabletop_focus_v1" if focus_sampling else "uniform_v1",
                     render_chunk_worlds=chunk_worlds,render_chunk_autotuned=tune_chunks,
                     native_camera_count=n if reference else 0,
                     resolution=[width,height],policy_points=512,
