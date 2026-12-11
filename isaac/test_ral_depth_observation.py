@@ -50,6 +50,30 @@ def cpu_tests():
     decoded=MotionContract().decode(torch.ones((1,6)))
     assert abs(float(decoded[:,:3].norm())-.01)<1e-6
     assert abs(float(decoded[:,3:].norm())-.03)<1e-6
+    # Foreground sampling uses only calibrated base-frame depth geometry.
+    # Synthetic near/far surfaces test sampling, not object recognition.
+    z=torch.ones((3,8,8))
+    z[0,:2,:2]=.5
+    z[2]=0.
+    identity=tuple(tuple(x) for x in torch.eye(4).tolist())
+    cf=DepthCalibration(8,8,8.,8.,4.,4.,identity)
+    focused=DepthObservation(cf,width=8,height=8,num_points=128,
+        crop_min=(-2.,-2.,.03),crop_max=(2.,2.,3.),
+        focus_z_range_m=(.4,.6),focus_fraction=.75)
+    ff=focused.from_metric_depth(z,generator=torch.Generator().manual_seed(7),diagnostic_indices=True)
+    assert ff["focus_pixels"].tolist()==[4,0,0]
+    assert torch.allclose(ff["points_base_m"][0,:96,2],torch.full((96,),.5))
+    assert torch.allclose(ff["points_base_m"][1,:,2],torch.ones(128))
+    assert not bool(ff["point_valid"][2].any())
+    assert (ff["sample_pixel_indices"][2]==-1).all()
+    assert ff["observation_valid"].tolist()==[True,True,False]
+    # Identical real-depth and simulated-depth inputs yield identical samples.
+    rcal=DepthCalibration(8,8,8.,8.,4.,4.,identity,depth_unit_m=.001)
+    real_focus=DepthObservation(rcal,width=8,height=8,num_points=128,
+        crop_min=(-2.,-2.,.03),crop_max=(2.,2.,3.),
+        focus_z_range_m=(.4,.6),focus_fraction=.75)
+    rr=real_focus((z*1000).int(),generator=torch.Generator().manual_seed(7))
+    assert torch.equal(rr["points_base_m"],ff["points_base_m"])
     from ral_nvdr_optimized import compact_mesh,quaternion_matrix
     import numpy as np
     v=np.array([[0,0,0],[1,0,0],[0,1,0],[0,0,0],[1,0,0]],dtype=np.float32)
