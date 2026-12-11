@@ -1,0 +1,12 @@
+/outputs/
+/*.log
+*.mp4
+*.avi
+*.m4v
+*.mkv
+*.mov
+*.webm
+*.pt
+*.pth
+*.ckpt
+*.npz

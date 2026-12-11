@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAL 训练监控</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><div class="kicker">SR5 / ISAAC SIM 5.0</div><h1>RAL 训练监控</h1></div>
+      <div id="live" class="live" role="status">读取记录</div>
+    </header>
+    <section class="toolbar">
+      <label for="run">实验</label>
+      <select id="run"></select>
+      <span id="stage"></span>
+      <nav aria-label="实验导出">
+        <a href="/collection">数据采集</a>
+        <a href="/report/RAL_3090_EXPERIMENT_CN.md" target="_blank" rel="noopener">实验报告</a>
+        <a href="/report/MUJOCO_ISAAC_PORT_CN.md" target="_blank" rel="noopener">MuJoCo 迁移</a>
+        <a href="/report/PPO_UPDATES.csv" download>更新 CSV</a>
+      </nav>
+    </section>
+    <section class="metrics" aria-label="实验状态">
+      <article><h2>PPO 更新</h2><p id="updates">—</p><small id="steps"></small></article>
+      <article><h2>物理执行</h2><p id="phase">—</p><small id="ticks"></small></article>
+      <article><h2>GPU 利用率</h2><p id="gpu">—</p><small id="memory"></small></article>
+      <article><h2>物理抓取记录</h2><p id="labels">—</p><small id="denominator"></small></article>
+    </section>
+    <section class="pane">
+      <div class="pane-header">
+        <h2>学习曲线</h2>
+        <label class="sr-only" for="metric">曲线指标</label>
+        <select id="metric">
+          <option value="continuous_recovery">连续闭环成功</option>
+          <option value="recovered">物理重验证成功</option>
+          <option value="losses.value_function">Value loss</option>
+          <option value="losses.surrogate">Policy loss</option>
+          <option value="verification_attempts">抓取验证次数</option>
+          <option value="mean_reach">末端接近奖励</option>
+          <option value="mean_orientation_gain_deg">物体朝向改善（度）</option>
+        </select>
+      </div>
+      <div id="empty-chart" class="empty">等待首个已保存的 PPO 更新</div>
+      <canvas id="curve" height="220" aria-label="按更新次数绘制的学习曲线"></canvas>
+      <div id="update-table" class="table-wrap"></div>
+    </section>
+    <div class="panels">
+      <section class="pane">
+        <div class="pane-header"><h2>物理结果</h2></div>
+        <div id="outcomes" class="table-wrap"></div>
+      </section>
+      <section class="pane">
+        <div class="pane-header"><h2>实验视频</h2></div>
+        <label class="sr-only" for="clips">选择视频</label>
+        <select id="clips"></select>
+        <video id="video" controls playsinline preload="metadata"></video>
+      </section>
+    </div>
+    <footer id="refreshed"></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "hardware/sr5/isaac5/drive_reference_20261130/robot_sr5_pgia_d435i.usd": "b73399a01b2c257b686c1227ac0f668525ee008b7532d94a1c3fd43bdf9e0393",
+  "RobotSR5/source/assembled_portable.urdf": "3844cc26d5a37536ea462279889a59fc79e9f5b921917c512a93ceed19fe75f8",
+  "GOMP/checkpoints/gomp_teacher.pt": "b4f428bcf7d598dca65460d6b6eb6d8088ae6ef099ce72131ba10d499c7ba18e",
+  "GOMP/checkpoints/gomp_student.pt": "d1eb35bb6d354dae51962790f2baec3eaab06ba1625ad7ffa541c1740664d9ab",
+  "hardware/sr5/deployment_sensor_contract.json": "fda6f6e29b50ca3d3dfe69bb6f421cfc0531d9c58e2be578a03ca557fba1acae",
+  "graspnet_checkpoint-rs.tar": "60680087c61cba2b6791614fef1519071e294f6dcaf99b3f581bb95f7c51a868"
+}

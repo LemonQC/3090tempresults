@@ -1,0 +1,12 @@
+{
+  "seed": 614901,
+  "assets": ["gomp_seen_002", "gomp_seen_003", "gomp_seen_004", "gomp_seen_007", "gomp_seen_009", "gomp_seen_049"],
+  "initial_x_y_m": [[0.47, -0.045], [0.50, 0.045], [0.52, 0], [0.47, 0.045], [0.50, 0], [0.54, -0.045]],
+  "max_candidates": 10,
+  "hold_lift_m": 0.08,
+  "hold_seconds": 1.0,
+  "relative_slip_m": 0.012,
+  "relative_rotation_deg": 15,
+  "settle_linear_m_s": 0.01,
+  "settle_angular_rad_s": 0.10
+}

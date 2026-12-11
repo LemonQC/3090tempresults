@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAL 数据采集</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/collection.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><div class="kicker">SR5 / GRASPNET</div><h1>数据采集</h1></div>
+      <div id="live" class="live" role="status">读取记录</div>
+    </header>
+    <section class="toolbar">
+      <label for="run">采集任务</label><select id="run"></select>
+      <span id="backend"></span>
+      <span id="cameraSizes" class="subtle"></span>
+      <nav aria-label="仪表板"><a href="/">PPO 训练监控</a> · <a href="/report/GPU_WRIST_COLLECTION_CN.md">实验报告</a></nav>
+    </section>
+    <section class="metrics" aria-label="采集统计">
+      <article><h2>本轮已验收</h2><p id="done">—</p><small id="batchCount"></small></article>
+      <article><h2>真实可抓</h2><p id="positive">—</p><small>实际完成抬升和保持</small></article>
+      <article><h2>直接失败</h2><p id="negative">—</p><small id="noCandidates"></small></article>
+      <article><h2>技术未知</h2><p id="unknown">—</p><small>初态未稳定或接触证据不完整</small></article>
+    </section>
+    <section class="pane">
+      <div class="pane-header">
+        <h2>场景进度</h2>
+        <label class="sr-only" for="batch">采集批次</label><select id="batch"></select>
+      </div>
+      <p id="batchState" class="subtle"></p>
+      <p id="orientationStatus" class="subtle" hidden></p>
+      <div id="cells" class="sample-grid" aria-label="场景"></div>
+    </section>
+    <section id="coverage" class="pane" hidden>
+      <div class="pane-header"><h2>物体抓取结果</h2></div>
+      <div class="table-wrap">
+        <table aria-label="各物体的已验收姿态">
+          <thead><tr><th>物体</th><th>成功</th><th>试抓失败</th><th>无合法候选</th><th>未知</th><th>朝向训练</th></tr></thead>
+          <tbody id="coverageRows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panels">
+      <section class="pane">
+        <div class="pane-header"><h2>选中样本</h2><span id="sample" class="subtle"></span></div>
+        <label class="sr-only" for="trial">候选执行</label><select id="trial"></select>
+        <button id="loadTrace" class="action" type="button">读取压缩轨迹</button>
+        <p id="traceStatus" class="subtle" role="status"></p>
+        <canvas id="motion" height="230" aria-label="物体平移和高度随时间变化"></canvas>
+      </section>
+      <section class="pane">
+        <div class="pane-header"><h2>物理执行视频</h2></div>
+        <label class="sr-only" for="clips">视频</label><select id="clips"></select>
+        <video id="video" controls playsinline preload="metadata"></video>
+      </section>
+    </section>
+    <footer id="updated"></footer>
+  </main>
+</body>
+</html>
