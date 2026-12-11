@@ -35,6 +35,12 @@ def stamp(p):
     except OSError:return None
 
 
+def within(path,root):
+    # Ubuntu 20.04 system Python 3.8 has no Path.is_relative_to().
+    try:path.resolve().relative_to(root.resolve());return True
+    except ValueError:return False
+
+
 def latest(parent,marker=None):
     candidates=[p for p in parent.glob("run_*") if p.is_dir() and (marker is None or (p/marker).is_file())]
     return max(candidates,key=lambda p:p.name,default=None)
@@ -163,7 +169,7 @@ def videos(root):
         movie=p.parent/"recovery.mp4"
         ver=stamp(movie)
         if not (d.get("protocol")==VIDEO_PROTOCOL and d.get("status")=="VERIFIED_CONTINUOUS_D_TO_A"
-                and d.get("resolution")==[640,480] and ver and movie.resolve().is_relative_to(folder.resolve())):
+                and d.get("resolution")==[640,480] and ver and within(movie,folder)):
             continue
         if video_hash(str(movie),ver)!=d.get("video_sha256"):continue
         evidence=d.get("winning_grasp_evidence",{})
@@ -226,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
                 if case not in approved:self.send_error(404);return
                 folder=(self.server.root/"recovery_gallery").resolve()
                 file=(folder/case/name).resolve()
-                if not file.is_relative_to(folder) or not file.is_file():self.send_error(404);return
+                if not within(file,folder) or not file.is_file():self.send_error(404);return
                 if name.endswith(".json"):
                     self.send_bytes(file.read_bytes(),"application/json; charset=utf-8",head);return
                 self.send_movie(file,head)
@@ -268,11 +274,53 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(b);remaining-=len(b)
 
 
+def self_test():
+    """Temporary test records, never written into real experiment data."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="ral_monitor_test_") as tmp:
+        root=Path(tmp)
+        assert collection(root)["status"]=="NO_CAMPAIGN"
+        assert ppo(root)["status"]=="NOT_STARTED"
+        assert not videos(root)
+        c=root/"gomp_campaign/run_test"
+        d=c/"run_test/dataset"
+        rounds=d/"rounds"
+        batch=d/"batches/r0000000_test"
+        rounds.mkdir(parents=True);batch.mkdir(parents=True)
+        def write(path,data):path.write_text(json.dumps(data),encoding="utf-8")
+        write(c/"campaign_plan.json",dict(jobs=[{}],worlds=3,rounds_per_group=1))
+        write(c/"campaign_progress.json",dict(status="COLLECTING",groups=[]))
+        oid="gomp_seen_001"
+        write(rounds/"round_0000000.json",dict(round=0,states=[
+            dict(object_id=oid,label="POSITIVE"),dict(object_id=oid,label="HARD_BOUNDED"),
+            dict(object_id=oid,label="UNKNOWN_OBSERVATION")]))
+        write(batch/"sampling.json",dict(object_ids=[oid]*3,requested=[True]*3,accepted=[True]*3))
+        x=collection(root)
+        assert x["counts"]["A"]==x["counts"]["D"]==x["counts"]["U"]==1
+        assert x["counts"]["requested"]==3 and x["covered_objects"]==1
+        assert x["committed_rounds"]==1 and x["history"][0]["states"]==3
+        p=root/"visual_ppo/run_test";(p/"updates").mkdir(parents=True)
+        write(p/"training_progress.json",dict(protocol=PPO_PROTOCOL,phase="rollout",
+            completed_updates=1,planned_updates=2,environment_steps=128))
+        write(p/"updates/update_00000001.json",dict(protocol=PPO_PROTOCOL,
+            update=1,environment_steps=128,physical_successes=1,physical_tasks=4,
+            recovery_successes=None,recovery_tasks=None))
+        y=ppo(root)
+        assert y["history"][0]["physical_success_rate"]==25.
+        assert y["history"][0]["recovery_success_rate"] is None
+        assert within(root/"gomp_campaign",root) and not within(root.parent,root)
+        assert json.dumps(dict(collection=x,ppo=y),allow_nan=False)
+    print("PASS monitor collection, committed-label counts, missing PPO, physical-rate denominator and path isolation",flush=True)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--root",type=Path,required=True,help="The original 3090 checkout, not the monitor code directory")
+    p.add_argument("--root",type=Path,help="The original 3090 checkout, not the monitor code directory")
+    p.add_argument("--self-test",action="store_true")
     p.add_argument("--port",type=int,default=8765)
     a=p.parse_args()
+    if a.self_test:self_test();return
+    if a.root is None:p.error("--root is required to serve real experiments")
     if not 1024<=a.port<=65535:p.error("Use an unprivileged port")
     root=(a.root/"unified_4090").resolve()
     if not root.is_dir():p.error("Missing experiment directory "+str(root))
