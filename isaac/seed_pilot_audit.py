@@ -181,6 +181,8 @@ def main():
                planned_rounds=config.get('planned_rounds',(qualification or {}).get('planned_rounds',9)),
                committed_rounds=len(rounds),configuration=config,visual_integration_qualification=qualification,
                overall=stats(overall),incomplete_batches=incomplete,
+               overnight_gate=read(root/'overnight_gate.json') if (root/'overnight_gate.json').exists() else None,
+               collection_summary=read(root/'summary.json') if (root/'summary.json').exists() else None,
                performance=performance(root,config.get('worlds',0),overall.get('POSITIVE',0)),
                native_contact_bindings=read(root/'native_contact_bindings.json') if (root/'native_contact_bindings.json').exists() else None,
                support_gate=read(root/'support_gate.json') if (root/'support_gate.json').exists() else None,
