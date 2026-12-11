@@ -24,6 +24,9 @@ def main():
     p.add_argument("--repeats",type=int,default=1)
     p.add_argument("--worlds",type=int,default=128)
     p.add_argument("--dls-mode",choices=("substep","control"),default="substep")
+    p.add_argument("--closed-loop",action="store_true",help="Use new live Cartesian DLS rather than a saved action trace in gpu-audit")
+    p.add_argument("--source-slot",type=int,default=0)
+    p.add_argument("--min-success-rate",type=float,default=.95)
     p.add_argument("--source",action="append",default=[],type=Path)
     p.add_argument("--reverse-rounds",type=int,default=1)
     p.add_argument("--reverse-offset",type=int,default=0)
@@ -41,6 +44,10 @@ def main():
     p.add_argument("--manifest",type=Path)
     p.add_argument("--settings",type=Path,default=ROOT/"isaac/config/pilot_3090.json")
     a=p.parse_args()
+    if (a.closed_loop or a.source_slot!=0) and a.stage!="gpu-audit":
+        p.error("Closed-loop and source-slot apply to gpu-audit only")
+    if a.source_slot<0 or not 0<a.min_success_rate<=1:
+        p.error("Invalid source slot or success-rate gate")
     if a.stage=="pilot" and a.repeats<1:
         p.error("pilot requires at least one repeat")
     if a.multi_view and a.observation=="wrist":
@@ -122,7 +129,7 @@ def main():
             sample_orientations(settings,manifest,a.source[0].resolve(),a.qualification.resolve(),out)
         else:
             from .gpu_audit import run
-            run(a.source[0].resolve(),manifest,out,a.worlds,a.repeats,a.dls_mode)
+            run(a.source[0].resolve(),manifest,out,a.worlds,a.repeats,a.dls_mode,closed_loop=a.closed_loop,source_slot=a.source_slot,min_success_rate=a.min_success_rate)
         status=0
     except BaseException:
         error=traceback.format_exc()
