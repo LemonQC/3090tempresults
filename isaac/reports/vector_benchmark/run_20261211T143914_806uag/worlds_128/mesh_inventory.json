@@ -1,0 +1,630 @@
+{
+  "meshes": [
+    {
+      "path": "/World/envs/env_0/Robot/xMateSR5_base/visuals/m_b9478e76c8d1b0_xMateSR5_base/mesh",
+      "body": "/World/envs/env_0/Robot/xMateSR5_base",
+      "vertices": 71892,
+      "triangles": 23964
+    },
+    {
+      "path": "/World/envs/env_0/Robot/xMateSR5_link1/visuals/m_86852a57cff012_xMateSR5_link1/mesh",
+      "body": "/World/envs/env_0/Robot/xMateSR5_link1",
+      "vertices": 63078,
+      "triangles": 21026
+    },
+    {
+      "path": "/World/envs/env_0/Robot/xMateSR5_link2/visuals/m_b38d698ebbc7a4_xMateSR5_link2/mesh",
+      "body": "/World/envs/env_0/Robot/xMateSR5_link2",
+      "vertices": 125154,
+      "triangles": 41718
+    },
+    {
+      "path": "/World/envs/env_0/Robot/xMateSR5_link3/visuals/m_4baef261ecd000_xMateSR5_link3/mesh",
+      "body": "/World/envs/env_0/Robot/xMateSR5_link3",
+      "vertices": 71508,
+      "triangles": 23836
+    },
+    {
+      "path": "/World/envs/env_0/Robot/xMateSR5_link4/visuals/m_b9cc7f7afdd208_xMateSR5_link4/mesh",
+      "body": "/World/envs/env_0/Robot/xMateSR5_link4",
+      "vertices": 44898,
+      "triangles": 14966
+    },
+    {
+      "path": "/World/envs/env_0/Robot/xMateSR5_link5/visuals/m_36e443698f8440_xMateSR5_link5/mesh",
+      "body": "/World/envs/env_0/Robot/xMateSR5_link5",
+      "vertices": 65688,
+      "triangles": 21896
+    },
+    {
+      "path": "/World/envs/env_0/Robot/xMateSR5_link6/visuals/m_bc1ef9ee293c35_xMateSR5_link6/mesh",
+      "body": "/World/envs/env_0/Robot/xMateSR5_link6",
+      "vertices": 36690,
+      "triangles": 12230
+    },
+    {
+      "path": "/World/envs/env_0/Robot/ral_plate/visuals/m_16b67e37818540_adapter_plate_m/mesh",
+      "body": "/World/envs/env_0/Robot/ral_plate",
+      "vertices": 21864,
+      "triangles": 7288
+    },
+    {
+      "path": "/World/envs/env_0/Robot/ral_camera/visuals/mesh_0/box",
+      "body": "/World/envs/env_0/Robot/ral_camera",
+      "vertices": 8,
+      "triangles": 12
+    },
+    {
+      "path": "/World/envs/env_0/Robot/ral_gripper/visuals/mesh_0/box",
+      "body": "/World/envs/env_0/Robot/ral_gripper",
+      "vertices": 8,
+      "triangles": 12
+    },
+    {
+      "path": "/World/envs/env_0/Robot/ral_left_finger/visuals/mesh_0/box",
+      "body": "/World/envs/env_0/Robot/ral_left_finger",
+      "vertices": 8,
+      "triangles": 12
+    },
+    {
+      "path": "/World/envs/env_0/Robot/ral_right_finger/visuals/mesh_0/box",
+      "body": "/World/envs/env_0/Robot/ral_right_finger",
+      "vertices": 8,
+      "triangles": 12
+    },
+    {
+      "path": "/World/envs/env_0/Object/_09_gelatin_box",
+      "body": "/World/envs/env_0/Object",
+      "vertices": 8417,
+      "triangles": 16380
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 88,
+      "triangles": 176
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 272,
+      "triangles": 560
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 6,
+      "triangles": 8
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0194_Rubber_Foot",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1264,
+      "triangles": 2508
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16539_Sorbothane_Pad",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 50,
+      "triangles": 96
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 88,
+      "triangles": 176
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DE0033_M12_Half_Nut",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 144,
+      "triangles": 288
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 106,
+      "triangles": 216
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16539_Sorbothane_Pad_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 50,
+      "triangles": 96
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16539_Sorbothane_Pad_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 50,
+      "triangles": 96
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 106,
+      "triangles": 216
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 144,
+      "triangles": 296
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_04",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_04",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16539_Sorbothane_Pad_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 50,
+      "triangles": 96
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 6,
+      "triangles": 8
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/BF0194_Threaded_Insert",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 600,
+      "triangles": 1200
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_04",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 106,
+      "triangles": 216
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_05",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_05",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 6,
+      "triangles": 8
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0189_Caster",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 768,
+      "triangles": 1532
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_06",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 6,
+      "triangles": 8
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0194_Rubber_Foot_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1264,
+      "triangles": 2508
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_07",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 106,
+      "triangles": 216
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_05",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_06",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/BF0194_Threaded_Insert_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 600,
+      "triangles": 1200
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0189_Caster_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 768,
+      "triangles": 1532
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined_04",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 176,
+      "triangles": 360
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_07",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_06",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_07",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_08",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_08",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 56,
+      "triangles": 112
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined_05",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 176,
+      "triangles": 360
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0189_Caster_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 768,
+      "triangles": 1532
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/BF0194_Threaded_Insert_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 600,
+      "triangles": 1200
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_09",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 106,
+      "triangles": 216
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_10",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 56,
+      "triangles": 112
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_09",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16539_Sorbothane_Pad_04",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 50,
+      "triangles": 96
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_30891_Label_Thorlabs_Jelly_90x14mm",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 52,
+      "triangles": 100
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined_06",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 272,
+      "triangles": 560
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_11",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 6,
+      "triangles": 8
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_12",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 106,
+      "triangles": 216
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0194_Rubber_Foot_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1264,
+      "triangles": 2508
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16556_750_End_Frame_DefaultAs_Machined_07",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 144,
+      "triangles": 296
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_08",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_30891_Label_Thorlabs_Jelly_90x14mm_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 752,
+      "triangles": 1500
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DE0033_M12_Half_Nut_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 144,
+      "triangles": 288
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16539_Sorbothane_Pad_05",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 50,
+      "triangles": 96
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DE0033_M12_Half_Nut_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 144,
+      "triangles": 288
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_09",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0189_Caster_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 768,
+      "triangles": 1532
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DE0033_M12_Half_Nut_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 144,
+      "triangles": 288
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/CG0194_Rubber_Foot_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1264,
+      "triangles": 2508
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_10",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DD0022_M8x_16_Skt_Btn_11",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1153,
+      "triangles": 2302
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_13",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 56,
+      "triangles": 112
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_10",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_30891_Label_Thorlabs_Jelly_90x14mm_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/_16532_Rail_810mm_900mm_Bottom_RailAs_Machined_14",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 6,
+      "triangles": 8
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/DF0114_M8_Black_Nylon_Washer_B1822M_Plain_washer_8_mm_regular_11",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Frame/BF0194_Threaded_Insert_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 600,
+      "triangles": 1200
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_07333_11_PBG_Base_Skin_750_x_900_x_3mm",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 392,
+      "triangles": 796
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_07385_Honeycomb_3000_x_1400_x_46mm",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 112,
+      "triangles": 220
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_16663_Thorlabs_Logo_Plate",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 883,
+      "triangles": 1762
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_02138_Corner_Angle_44mm",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_16663_Thorlabs_Logo_Plate_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 883,
+      "triangles": 1762
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_02138_Corner_Angle_44mm_01",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_18342_Essentials_Extruded_Side_Panel_900",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1816,
+      "triangles": 3628
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_18342_Essentials_Extruded_Side_Panel_901",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1816,
+      "triangles": 3628
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_18342_Essentials_Extruded_Side_Panel_750",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1362,
+      "triangles": 2720
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_02138_Corner_Angle_44mm_02",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_18342_Essentials_Extruded_Side_Panel_751",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1362,
+      "triangles": 2720
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_07332_11_Top_Skin_750_x_900_x_6mm",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 50594,
+      "triangles": 105244
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/_02138_Corner_Angle_44mm_03",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "path": "/World/envs/env_0/Table/Thor_table/Top/mount_plate",
+      "body": "/World/envs/env_0/Table/Thor_table",
+      "vertices": 1258,
+      "triangles": 2552
+    }
+  ],
+  "excluded_visual_paths": [
+    "/World/envs/env_0/Robot/xMateSR5_base/collisions/m_b9478e76c8d1b0_xMateSR5_base/mesh",
+    "/World/envs/env_0/Robot/xMateSR5_link1/collisions/m_86852a57cff012_xMateSR5_link1/mesh",
+    "/World/envs/env_0/Robot/xMateSR5_link2/collisions/m_b38d698ebbc7a4_xMateSR5_link2/mesh",
+    "/World/envs/env_0/Robot/xMateSR5_link3/collisions/m_4baef261ecd000_xMateSR5_link3/mesh",
+    "/World/envs/env_0/Robot/xMateSR5_link4/collisions/m_b9cc7f7afdd208_xMateSR5_link4/mesh",
+    "/World/envs/env_0/Robot/xMateSR5_link5/collisions/m_36e443698f8440_xMateSR5_link5/mesh",
+    "/World/envs/env_0/Robot/xMateSR5_link6/collisions/m_bc1ef9ee293c35_xMateSR5_link6/mesh",
+    "/World/envs/env_0/Robot/ral_plate/collisions/m_16b67e37818540_adapter_plate_m/mesh",
+    "/World/envs/env_0/Robot/ral_camera/collisions/mesh_0/box",
+    "/World/envs/env_0/Robot/ral_gripper/collisions/mesh_0/box",
+    "/World/envs/env_0/Robot/ral_left_finger/collisions/mesh_0/box",
+    "/World/envs/env_0/Robot/ral_right_finger/collisions/mesh_0/box"
+  ],
+  "body_groups": [
+    "/World/envs/env_0/Robot/xMateSR5_base",
+    "/World/envs/env_0/Robot/xMateSR5_link1",
+    "/World/envs/env_0/Robot/xMateSR5_link2",
+    "/World/envs/env_0/Robot/xMateSR5_link3",
+    "/World/envs/env_0/Robot/xMateSR5_link4",
+    "/World/envs/env_0/Robot/xMateSR5_link5",
+    "/World/envs/env_0/Robot/xMateSR5_link6",
+    "/World/envs/env_0/Robot/ral_plate",
+    "/World/envs/env_0/Robot/ral_camera",
+    "/World/envs/env_0/Robot/ral_gripper",
+    "/World/envs/env_0/Robot/ral_left_finger",
+    "/World/envs/env_0/Robot/ral_right_finger",
+    "/World/envs/env_0/Object",
+    "/World/envs/env_0/Table/Thor_table"
+  ],
+  "vertices": 601003,
+  "triangles": 370860
+}

@@ -1,0 +1,2 @@
+PASS CPU real millimetres / sim metres parity, optical XYZ, empty mask, calibrated resizing, actor sensor contract and motion cap
+PASS CUDA live raster depth, near/far occlusion, per-world variation, base frame

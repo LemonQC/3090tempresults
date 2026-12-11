@@ -1,0 +1,53 @@
+{
+  "protocol": "ral_vector_visual_benchmark_v1",
+  "status": "PASS",
+  "worlds": 2048,
+  "asset_id": "gomp_seen_007",
+  "reference": false,
+  "backend": "cuda",
+  "scene_setup_seconds": 142.0777999118436,
+  "physics_dt": 0.0020833333333333333,
+  "control_period_s": 0.025,
+  "phases": [
+    {
+      "mode": "physics_only",
+      "seconds": 7.327332781860605,
+      "started_unix_s": 1797000563.4328387,
+      "finished_unix_s": 1797000570.7601748,
+      "control_steps": 40,
+      "worlds": 2048,
+      "world_control_steps_s": 11180.057251227825,
+      "world_physics_steps_s": 134160.68701473388,
+      "valid_observation_fraction": null,
+      "min_visible_pixels": null,
+      "peak_torch_allocated_bytes": 31896064,
+      "peak_torch_reserved_bytes": 39845888
+    },
+    {
+      "mode": "physics_and_partial_depth",
+      "seconds": 117.07517929701135,
+      "started_unix_s": 1797000585.566636,
+      "finished_unix_s": 1797000702.6418188,
+      "control_steps": 40,
+      "worlds": 2048,
+      "world_control_steps_s": 699.7213285676448,
+      "world_physics_steps_s": 8396.655942811738,
+      "valid_observation_fraction": 1.0,
+      "min_visible_pixels": 4724,
+      "peak_torch_allocated_bytes": 579546112,
+      "peak_torch_reserved_bytes": 702545920
+    }
+  ],
+  "vertices": 601003,
+  "triangles": 370860,
+  "render_chunk_worlds": 16,
+  "native_camera_count": 0,
+  "resolution": [
+    160,
+    120
+  ],
+  "policy_points": 512,
+  "physical_grasp_test": false,
+  "ppo_test": false,
+  "real_camera_validated": false
+}

@@ -1,0 +1,135 @@
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /data/GOMP_Reproduction/SRNew/IsaacLab/apps/isaaclab.python.headless.kit
+[Warning] [simulation_app.simulation_app] Modules: ['omni.kit_app'] were loaded before SimulationApp was started and might not be loaded correctly.
+[Warning] [simulation_app.simulation_app] Please check to make sure no extra omniverse or pxr modules are imported before the call to SimulationApp(...)
+Loading user config located at: '/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/omni/data/Kit/Isaac-Sim/5.0/user.config.json'
+[Info] [carb] Logging to file: /data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/omni/logs/Kit/Isaac-Sim/5.0/kit_20261211_094328.log
+2026-12-11T14:43:28Z [220ms] [Warning] [omni.usd_config.extension] Enable omni.materialx.libs extension to use MaterialX
+2026-12-11T14:43:30Z [1,486ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-12-11T14:43:39Z [11,103ms] [Warning] [carb.cudainterop.plugin] CUDA_VISIBLE_DEVICES environment variable is set.
+2026-12-11T14:43:39Z [11,103ms] [Warning] [carb.cudainterop.plugin] Note CUDA device enumeration and Omniverse device enumeration are different.
+2026-12-11T14:43:39Z [11,103ms] [Warning] [carb.cudainterop.plugin] Setting CUDA_VISIBLE_DEVICES can lead to undesired behavior or crashes.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 535.230.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 3090          | Yes: 0 |     | 24576   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2204      | 46e4271a.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 20.04.6 LTS (Focal Fossa) ubuntu, Version: 20.04.6, Kernel: 5.15.0-139-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12013000 (1.20.13.0)
+| Processor: Intel(R) Core(TM) i7-14700
+| Cores: 20 | Logical Cores: 28
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 64071 | Free Memory: 12365
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 17592186044413
+|---------------------------------------------------------------------------------------------|
+2026-12-11T14:43:40Z [12,296ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+Load usd:  /data/GOMP_Reproduction/SRNew/GOMP/data/GOMP_USD/ycb/009_gelatin_box.usd
+RAL_VECTOR {"phase": "scene_setup_begin", "unix_s": 1797000226.1430125, "worlds": 1024, "reference": false, "asset": "gomp_seen_007"}
+Setting seed: 309072
+[INFO]: Base environment:
+	Environment device    : cuda:0
+	Environment seed      : 309072
+	Physics step-size     : 0.0020833333333333333
+	Rendering step-size   : 0.1
+	Environment step-size : 0.1
+2026-12-11T14:44:01Z [33,377ms] [Error] [omni.kit.commands.command] Failed to execute a command: ChangePropertyCommand.
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/isaac/ral3090/__main__.py", line 170, in <module>
+    main()
+  File "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/isaac/ral3090/__main__.py", line 138, in main
+    run(manifest,out,a.worlds,a.visual_steps,a.visual_asset,a.visual_calibration,a.visual_reference,
+  File "/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/isaac/ral3090/gpu_visual_benchmark.py", line 84, in run
+    env=ManagerBasedEnv(cfg)
+  File "/data/GOMP_Reproduction/SRNew/IsaacLab/source/isaaclab/isaaclab/envs/manager_based_env.py", line 136, in __init__
+    self.scene = InteractiveScene(self.cfg.scene)
+  File "/data/GOMP_Reproduction/SRNew/IsaacLab/source/isaaclab/isaaclab/scene/interactive_scene.py", line 179, in __init__
+    self._add_entities_from_cfg()
+  File "/data/GOMP_Reproduction/SRNew/IsaacLab/source/isaaclab/isaaclab/scene/interactive_scene.py", line 776, in _add_entities_from_cfg
+    asset_cfg.spawn.func(
+  File "/data/GOMP_Reproduction/SRNew/IsaacLab/source/isaaclab/isaaclab/sim/spawners/from_files/from_files.py", line 194, in spawn_ground_plane
+    omni.kit.commands.execute(
+  File "/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/isaacsim/extscache/omni.kit.commands-1.4.10+8131b85d.lx64.r.cp311/omni/kit/commands/command.py", line 463, in execute
+    result = omni.kit.undo.execute(command, name, kwargs)
+[...skipped...]
+  File "/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/isaacsim/extscache/omni.kit.commands-1.4.10+8131b85d.lx64.r.cp311/omni/kit/undo/undo.py", line 78, in execute
+    result = _execute(command, name, level, history_key)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/isaacsim/extscache/omni.kit.commands-1.4.10+8131b85d.lx64.r.cp311/omni/kit/undo/undo.py", line 459, in _execute
+    raise error
+  File "/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/isaacsim/extscache/omni.kit.commands-1.4.10+8131b85d.lx64.r.cp311/omni/kit/undo/undo.py", line 420, in _execute
+    result = command.do()
+             ^^^^^^^^^^^^
+  File "/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/isaacsim/extscache/omni.usd-1.13.10+8131b85d.lx64.r.cp311/omni/usd/commands/usd_commands.py", line 4092, in do
+    current_layer = self._get_target_layer()
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/isaacsim/extscache/omni.usd-1.13.10+8131b85d.lx64.r.cp311/omni/usd/commands/usd_commands.py", line 4047, in _get_target_layer
+    if prop.HasCustomDataKey("nonpersistant") and prop.GetCustomDataByKey("nonpersistant"):
+       ^^^^^^^^^^^^^^^^^^^^^
+
+ <class 'RuntimeError'> Accessed <pxr.Usd.Property object at 0x7f371a2999c0>
+2026-12-11T14:44:01Z [33,377ms] [Warning] [omni.usd.commands.usd_commands] Failed to toggle visibility for /World/GroundPlane/SphereLight as it doesn't exist.
+[INFO]: Time taken for scene creation : 15.945112 seconds
+[INFO]: Scene manager:  <class InteractiveScene>
+	Number of environments: 1024
+	Environment spacing   : 2.5
+	Source prim name      : /World/envs/env_0
+	Global prim paths     : []
+	Replicate physics     : False
+[INFO]: Starting the simulation. This may take a few seconds. Please wait...
+2026-12-11T14:44:52Z [84,460ms] [Warning] [omni.physx.plugin] Detected an articulation at /World/envs/env_0/Robot/root_joint with more than 4 velocity iterations being added to a TGS scene.The related behavior changed recently, please consult the changelog. This warning will only print once.
+[INFO]: Time taken for simulation start : 51.059728 seconds
+[INFO] Event Manager:  <EventManager> contains 1 active terms.
++-------------------------------------+
+| Active Event Terms in Mode: 'prestartup' |
++------------+------------------------+
+|   Index    | Name                   |
++------------+------------------------+
+|     0      | sr5_anchors            |
++------------+------------------------+
+
+[INFO] Recorder Manager:  <RecorderManager> contains 0 active terms.
++---------------------+
+| Active Recorder Terms |
++-----------+---------+
+|   Index   | Name    |
++-----------+---------+
++-----------+---------+
+
+[INFO] Action Manager:  <ActionManager> contains 1 active terms.
++-----------------------------------+
+|   Active Action Terms (shape: 6)  |
++--------+-------------+------------+
+| Index  | Name        |  Dimension |
++--------+-------------+------------+
+|   0    | arm_action  |          6 |
++--------+-------------+------------+
+
+[INFO] Observation Manager: <ObservationManager> contains 1 groups.
++-------------------------------------------------+
+| Active Observation Terms in Group: 'robot' (shape: (8,)) |
++---------------+-----------------+---------------+
+|     Index     | Name            |     Shape     |
++---------------+-----------------+---------------+
+|       0       | joints          |      (8,)     |
++---------------+-----------------+---------------+
+
+RAL_VECTOR {"phase": "mesh_setup", "unix_s": 1797000295.1074913, "worlds": 1024}
+RAL_VECTOR {"phase": "physics_only", "unix_s": 1797000308.5773532, "worlds": 1024, "control_step": 10, "steps": 40}
+RAL_VECTOR {"phase": "physics_only", "unix_s": 1797000310.1988347, "worlds": 1024, "control_step": 20, "steps": 40}
+RAL_VECTOR {"phase": "physics_only", "unix_s": 1797000311.9992096, "worlds": 1024, "control_step": 30, "steps": 40}
+RAL_VECTOR {"phase": "physics_only", "unix_s": 1797000313.6411319, "worlds": 1024, "control_step": 40, "steps": 40}
+RAL_VECTOR {"phase": "physics_and_partial_depth", "unix_s": 1797000338.486786, "worlds": 1024, "control_step": 10, "steps": 40}
+RAL_VECTOR {"phase": "physics_and_partial_depth", "unix_s": 1797000353.583113, "worlds": 1024, "control_step": 20, "steps": 40}
+RAL_VECTOR {"phase": "physics_and_partial_depth", "unix_s": 1797000369.1477408, "worlds": 1024, "control_step": 30, "steps": 40}
+RAL_VECTOR {"phase": "physics_and_partial_depth", "unix_s": 1797000384.7327938, "worlds": 1024, "control_step": 40, "steps": 40}
+RAL_VECTOR_RESULT {"protocol": "ral_vector_visual_benchmark_v1", "status": "PASS", "worlds": 1024, "asset_id": "gomp_seen_007", "reference": false, "backend": "cuda", "scene_setup_seconds": 68.85165066295303, "physics_dt": 0.0020833333333333333, "control_period_s": 0.025, "phases": [{"mode": "physics_only", "seconds": 6.7303755569737405, "started_unix_s": 1797000306.9114897, "finished_unix_s": 1797000313.6418684, "control_steps": 40, "worlds": 1024, "world_control_steps_s": 6085.84166712048, "world_physics_steps_s": 73030.10000544577, "valid_observation_fraction": null, "min_visible_pixels": null, "peak_torch_allocated_bytes": 26710528, "peak_torch_reserved_bytes": 33554432}, {"mode": "physics_and_partial_depth", "seconds": 61.6974447069224, "started_unix_s": 1797000323.0411935, "finished_unix_s": 1797000384.738643, "control_steps": 40, "worlds": 1024, "world_control_steps_s": 663.8848690504086, "world_physics_steps_s": 7966.618428604903, "valid_observation_fraction": 1.0, "min_visible_pixels": 4724, "peak_torch_allocated_bytes": 559951872, "peak_torch_reserved_bytes": 689963008}], "vertices": 601003, "triangles": 370860, "render_chunk_worlds": 16, "native_camera_count": 0, "resolution": [160, 120], "policy_points": 512, "physical_grasp_test": false, "ppo_test": false, "real_camera_validated": false}
