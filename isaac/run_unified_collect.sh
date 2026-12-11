@@ -17,15 +17,27 @@ grasp_root="$stack/third_party/graspnet-baseline"
 weights="$stack/assets/models/graspnet/checkpoint-rs.tar"
 asset_root="$ROOT/GOMP/data/GOMP_USD"
 work="$checkout/unified_4090"
-code="$work/code"
 mkdir -p "$work"
 revision=dc3d2ad96f1fd8f30e1d951ef7cd81fba12caaba
-if [[ ! -d "$code/.git" ]]; then
-    git clone --filter=blob:none --no-checkout --depth 1 --sparse https://github.com/LemonQC/tempresults.git "$code"
-    git -C "$code" sparse-checkout set RAL_Isaac/scripts RAL_Isaac/assets
+code="$work/code_${revision:0:7}"
+# The 3090 checkout already fetched the shared repository's objects.
+# Export a pinned revision without cloning, merging, or changing local HEAD.
+if ! git -C "$checkout" cat-file -e "$revision^{commit}" 2>/dev/null; then
+    git -C "$checkout" fetch --no-tags https://github.com/LemonQC/tempresults.git main
 fi
-git -C "$code" fetch --depth 1 origin "$revision"
-git -C "$code" checkout --detach "$revision"
+git -C "$checkout" cat-file -e "$revision^{commit}"
+if [[ ! -f "$code/.exported_revision" ]] || [[ "$(cat "$code/.exported_revision")" != "$revision" ]]; then
+    stage="$(mktemp -d "$work/.export_XXXXXX")"
+    git -C "$checkout" archive --format=tar "$revision" RAL_Isaac/scripts RAL_Isaac/assets | tar -xf - -C "$stage"
+    test -f "$stage/RAL_Isaac/scripts/ral_isaac_state_campaign.py"
+    test -f "$stage/RAL_Isaac/assets/gomp_manifest.json"
+    printf '%s\n' "$revision" > "$stage/.exported_revision"
+    if [[ -e "$code" ]]; then
+        echo "Incomplete code directory exists: $code. Move it aside and retry."
+        exit 2
+    fi
+    mv "$stage" "$code"
+fi
 cd "$code/RAL_Isaac"
 # Select only the URDF identified by the 3090 runtime hash report.
 robot="${RAL_ROBOT_URDF:-}"
