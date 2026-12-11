@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -177,10 +178,12 @@ def train(campaign,epochs=20,device="cpu"):
                   object_coverage=coverage,ppo_training=False,scope="Provisional home-pose physical-grasp probability; unseen excluded; moving-arm and deployment qualification still required.")
     enough=all(count["train"][str(c)]>=12 and coverage["train"][str(c)]>=2 and count["validation"][str(c)]>=3 for c in (0,1))
     out=campaign/"graspability_training.json"
+    live=campaign/"graspability_live.json"
     if not enough:
         report.update(status="WAITING_FOR_PHYSICAL_A_D",minimum_train_per_class=12,
                       minimum_train_objects_per_class=2,minimum_validation_per_class=3)
         atomic_json(out,report)
+        atomic_json(live,dict(status=report["status"],unix_s=time.time(),class_counts=count,history=[]))
         print("RAL_GRASPABILITY",report["status"],count,flush=True)
         return report
     train_batch=pack(data["train"],device);val=pack(data["validation"],device)
@@ -191,6 +194,7 @@ def train(campaign,epochs=20,device="cpu"):
     # trained against a stale data distribution. Never use unseen to tune.
     generator=torch.Generator().manual_seed(309072)
     best=None;best_brier=float("inf");history=[]
+    atomic_json(live,dict(status="TRAINING",epoch=0,epochs=epochs,unix_s=time.time(),class_counts=count,history=[]))
     for epoch in range(epochs):
         model.train()
         index=torch.randperm(len(train_batch[2]),generator=generator).to(device)
@@ -203,6 +207,7 @@ def train(campaign,epochs=20,device="cpu"):
         model.eval()
         score=metrics(model,val)
         history.append(dict(epoch=epoch+1,loss=sum(losses)/len(losses),**score))
+        atomic_json(live,dict(status="TRAINING",epoch=epoch+1,epochs=epochs,unix_s=time.time(),class_counts=count,history=history))
         if score["brier"]<best_brier:
             best_brier=score["brier"]
             best={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
@@ -219,6 +224,7 @@ def train(campaign,epochs=20,device="cpu"):
     report.update(status="TRAINED_PROVISIONAL",data_sha256=digest,validation=result,history=history,
                   checkpoint=dest.name,qualified_for_ppo=False)
     atomic_json(out,report)
+    atomic_json(live,dict(status=report["status"],epoch=epochs,epochs=epochs,unix_s=time.time(),class_counts=count,history=history))
     print("RAL_GRASPABILITY",report["status"],count,result,flush=True)
     return report
 
