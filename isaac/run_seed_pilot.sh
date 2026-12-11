@@ -11,6 +11,9 @@ visual_v3=0
 worlds=8
 rounds=9
 requested_rounds=""
+requested_objects=""
+seed=309072
+campaign_dir=""
 candidate_policy=vertical
 min_down=0
 for arg in "$@"; do
@@ -23,6 +26,9 @@ for arg in "$@"; do
         --visual-pilot-v3) visual_pilot=1; visual_v2=1; visual_v3=1; rounds=5; candidate_policy=vertical; min_down=.25 ;;
         --rounds=*) requested_rounds="${arg#*=}" ;;
         --worlds=*) worlds="${arg#*=}" ;;
+        --objects=*) requested_objects="${arg#*=}" ;;
+        --seed=*) seed="${arg#*=}" ;;
+        --campaign-dir=*) campaign_dir="${arg#*=}" ;;
         *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot | --visual-pilot-v2 [--worlds=8|16] | --visual-pilot-v3 [--worlds=8|16] [--rounds=5..120]]"; exit 2 ;;
     esac
 done
@@ -38,6 +44,16 @@ if (( visual_v2 )); then
     if (( visual_v3 )); then executor_args+=(--ral-visual-v3); fi
 elif [[ "$worlds" != 8 ]]; then
     echo '16-world diagnostic requires --visual-pilot-v2'; exit 2
+fi
+[[ "$seed" =~ ^[0-9]{1,9}$ ]] || { echo 'Invalid seed'; exit 2; }
+if [[ -n "$requested_objects" || -n "$campaign_dir" ]]; then
+    (( visual_v3 )) || { echo 'Official seen campaign requires V3'; exit 2; }
+fi
+objects=(gomp_seen_001 gomp_seen_002 gomp_seen_007 gomp_seen_049)
+if [[ -n "$requested_objects" ]]; then
+    [[ "$requested_objects" =~ ^gomp_seen_[0-9]{3}(,gomp_seen_[0-9]{3})*$ ]] || { echo 'Only official seen IDs permitted'; exit 2; }
+    IFS=, read -ra objects <<< "$requested_objects"
+    (( ${#objects[@]}<=worlds )) || { echo 'Too many distinct objects'; exit 2; }
 fi
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 platform="${SRNEW_ROOT:-$(dirname -- "$checkout")}"
@@ -68,6 +84,10 @@ if ! git -C "$checkout" cat-file -e "$revision^{commit}" 2>/dev/null; then
 fi
 git -C "$checkout" cat-file -e "$revision^{commit}"
 work="$checkout/unified_4090/seed_pilot"
+if [[ -n "$campaign_dir" ]]; then
+    work="$(realpath "$campaign_dir")"
+    [[ "$work" == "$checkout"/unified_4090/gomp_campaign/run_* && -d "$work" ]] || { echo "Invalid campaign folder"; exit 2; }
+fi
 mkdir -p "$work"
 run="$(mktemp -d "$work/run_$(date -u +%Y%m%dT%H%M%S)_XXXXXX")"
 code="$run/code"
@@ -187,8 +207,7 @@ if [[ "$preflight_only" == 1 ]]; then
     echo "GraspNet preflight PASS. Logs: $out"
     exit 0
 fi
-objects=(gomp_seen_001 gomp_seen_002 gomp_seen_007 gomp_seen_049)
-# 3 geometry-guided rounds, then 3 random + 3 parent-based perturbation rounds.
+ # 3 geometry-guided rounds, then 3 random + 3 parent-based perturbation rounds.
 # No resume for this pilot; each invocation creates an independent new run.
 echo "Seed pilot dataset: $out"
 monitor_pid=""
@@ -209,7 +228,7 @@ set +e
   --manifest assets/gomp_manifest.json --contract assets/sr5_contract.json \
   --robot-urdf "$robot" --asset-root "$asset_root" \
   --graspnet-root "$grasp_root" --graspnet-checkpoint "$weights" --graspnet-python "$grasp_python" \
-  --objects "${objects[@]}" --num-envs "$worlds" --rounds "$rounds" --seed 309072 \
+  --objects "${objects[@]}" --num-envs "$worlds" --rounds "$rounds" --seed "$seed" \
   --seed-guided-pilot "${executor_args[@]}" --drop-mode support --reverse-per-positive 0 \
   --grasp-controller joint --robot-dynamics gomp --graspnet-collision-thresh .01 \
   --candidate-policy "$candidate_policy" --min-down "$min_down" --top-k 10 --archive-mode labeled \
