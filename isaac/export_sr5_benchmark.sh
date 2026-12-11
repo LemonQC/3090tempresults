@@ -22,7 +22,7 @@ for d in "$run"/worlds_*; do
     [[ -d "$d" ]] || continue
     sub="$dest/$(basename "$d")"
     mkdir -p "$sub"
-    for f in "$d"/summary.json "$d"/kinematics.json "$d"/contact_bindings.json "$d"/fixture_config.json "$d"/repeat_*.json "$d"/error.log "$d"/live_control.json; do
+    for f in "$d"/summary.json "$d"/kinematics.json "$d"/contact_bindings.json "$d"/fixture_config.json "$d"/settling_*.json "$d"/repeat_*.json "$d"/error.log "$d"/live_control.json; do
         [[ ! -f "$f" ]] || cp "$f" "$sub/"
     done
 done
