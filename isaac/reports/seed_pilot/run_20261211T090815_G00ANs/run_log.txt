@@ -1,0 +1,140 @@
+[INFO][AppLauncher]: The argument 'width' will be used to configure the SimulationApp.
+[INFO][AppLauncher]: The argument 'height' will be used to configure the SimulationApp.
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /data/GOMP_Reproduction/SRNew/IsaacLab/apps/isaaclab.python.headless.rendering.kit
+[Warning] [simulation_app.simulation_app] Modules: ['omni.kit_app'] were loaded before SimulationApp was started and might not be loaded correctly.
+[Warning] [simulation_app.simulation_app] Please check to make sure no extra omniverse or pxr modules are imported before the call to SimulationApp(...)
+Loading user config located at: '/data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/omni/data/Kit/Isaac-Sim/5.0/user.config.json'
+[Info] [carb] Logging to file: /data/GOMP_Reproduction/SRNew/envs/gomp/lib/python3.11/site-packages/omni/logs/Kit/Isaac-Sim/5.0/kit_20261211_040816.log
+2026-12-11T09:08:17Z [414ms] [Warning] [carb.cudainterop.plugin] CUDA_VISIBLE_DEVICES environment variable is set.
+2026-12-11T09:08:17Z [414ms] [Warning] [carb.cudainterop.plugin] Note CUDA device enumeration and Omniverse device enumeration are different.
+2026-12-11T09:08:17Z [414ms] [Warning] [carb.cudainterop.plugin] Setting CUDA_VISIBLE_DEVICES can lead to undesired behavior or crashes.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 535.230.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 3090          | Yes: 0 |     | 24576   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2204      | 46e4271a.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 20.04.6 LTS (Focal Fossa) ubuntu, Version: 20.04.6, Kernel: 5.15.0-139-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12013000 (1.20.13.0)
+| Processor: Intel(R) Core(TM) i7-14700
+| Cores: 20 | Logical Cores: 28
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 64071 | Free Memory: 20799
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 17592186044413
+|---------------------------------------------------------------------------------------------|
+2026-12-11T09:08:18Z [1,491ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-11T09:08:21Z [4,212ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+2026-12-11T09:08:23Z [6,837ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-12-11T09:08:28Z [11,257ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-11T09:08:28Z [11,683ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+2026-12-11T09:08:34Z [18,027ms] [Warning] [usdrt.population.plugin] using high frequency span is disabled
+2026-12-11T09:08:35Z [18,339ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [carb::dictionary::ISerializer v1.1] (plugin: carb.dictionary.serializer-json.plugin), by client: carb.scenerenderer-rtx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-12-11T09:08:41Z [24,465ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:08:41Z [24,466ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:08:41Z [24,466ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span with attrs is disabled
+2026-12-11T09:08:41Z [24,489ms] [Warning] [omni.fabric.plugin] Warning: attribute viewportHandle not found for bucket id 7
+
+2026-12-11T09:08:41Z [24,508ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:08:41Z [24,509ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span is disabled
+2026-12-11T09:08:45Z [28,596ms] [Warning] [isaacsim.asset.importer.urdf] No mass specified for link world
+2026-12-11T09:08:45Z [28,597ms] [Warning] [isaacsim.asset.importer.urdf] Link world has no colliders, and no inertia was imported; assigning a small isotropic inertia matrix
+2026-12-11T09:08:55Z [38,072ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::settings::ISettings v1.0] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-12-11T09:08:55Z [38,460ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::dictionary::IDictionary v1.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-12-11T09:09:01Z [44,945ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span with attrs is disabled
+2026-12-11T09:09:01Z [44,975ms] [Warning] [usdrt.hydra.fabric_scene_delegate.plugin] using high frequency span with attrs is disabled
+2026-12-11T09:09:01Z [44,979ms] [Warning] [omni.fabric.plugin] getAttributeCount called on non-existent path /World/envs/env_000007/Robot/xMateSR5_link6/collisions/mesh_f49225d13daf_bc1ef9ee293c35_xMateSR5_link6
+2026-12-11T09:09:01Z [44,979ms] [Warning] [omni.fabric.plugin] getTypes called on non-existent path /World/envs/env_000007/Robot/xMateSR5_link6/collisions/mesh_f49225d13daf_bc1ef9ee293c35_xMateSR5_link6
+2026-12-11T09:09:04Z [47,753ms] [Warning] [rtx.postprocessing.plugin] DLSS increasing input dimensions: Render resolution of (371, 278) is below minimal input resolution of 300.
+RAL_LIVE {"round": 0, "batch": "r0000000_random", "stage": "sample_and_settle", "physics_world_steps": 0, "candidate_attempts": 0, "wall_time": 1796980146.9371727}
+RAL_DISCOVERY_MASK {'round': 0, 'requested': 8, 'settled': 6, 'easy_skipped': 0, 'source': 'seed_pose'}
+RAL_LIVE {"round": 0, "batch": "r0000000_seed_pose", "stage": "observe", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796980157.9172988, "stable_worlds": 6}
+RAL_LIVE {"round": 0, "batch": "r0000000_seed_pose", "stage": "graspnet_inference", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796980160.7176063, "wrist_eligible": 0}
+RAL_LIVE {"round": 0, "batch": "r0000000_seed_pose", "stage": "graspnet_complete", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796980160.7269397, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000000_seed_pose positive 0 hard 0 states 6
+RAL_LIVE {"round": 0, "batch": "r0000000_seed_pose", "stage": "collection_complete", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796980160.745882, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 0, "batch": "r0000000_seed_pose", "stage": "round_committed", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796980160.753392, "seconds": 13.82}
+RAL_BANK_ROUND {"round": 0, "stable_random": 6, "states": 6, "positive": 0, "hard": 0, "seconds": 13.820980310440063}
+RAL_BANK_PROGRESS {"status": "COLLECTING", "rounds_completed": 1, "random_drop_attempts": 0, "stable_random_states": 0, "states": 6, "positive": 0, "hard": 0, "unknown": 6, "transitions": 0, "paired_hard": 0, "random_reset_paired_hard": 0, "stable_seed_states": 6, "seed_search_attempts": 8, "pose_bin_note": "approximate 2cm XYZ and quaternion-component bins; not symmetry-aware", "formal_ready": false, "physics_world_steps_this_process": 7680, "candidate_attempts_this_process": 0}
+RAL_LIVE {"round": 1, "batch": "r0000001_random", "stage": "sample_and_settle", "physics_world_steps": 7680, "candidate_attempts": 0, "wall_time": 1796980160.7715373}
+RAL_DISCOVERY_MASK {'round': 1, 'requested': 8, 'settled': 5, 'easy_skipped': 0, 'source': 'seed_pose'}
+RAL_LIVE {"round": 1, "batch": "r0000001_seed_pose", "stage": "observe", "physics_world_steps": 15360, "candidate_attempts": 0, "wall_time": 1796980170.9878008, "stable_worlds": 5}
+2026-12-11T09:09:31Z [74,297ms] [Warning] [carb] Client gpu.foundation.plugin has acquired [gpu::unstable::IMemoryBudgetManagerFactory v0.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+RAL_LIVE {"round": 1, "batch": "r0000001_seed_pose", "stage": "graspnet_inference", "physics_world_steps": 15360, "candidate_attempts": 0, "wall_time": 1796980173.4380078, "wrist_eligible": 0}
+RAL_LIVE {"round": 1, "batch": "r0000001_seed_pose", "stage": "graspnet_complete", "physics_world_steps": 15360, "candidate_attempts": 0, "wall_time": 1796980173.4383428, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000001_seed_pose positive 0 hard 0 states 5
+RAL_LIVE {"round": 1, "batch": "r0000001_seed_pose", "stage": "collection_complete", "physics_world_steps": 15360, "candidate_attempts": 0, "wall_time": 1796980173.4536502, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 1, "batch": "r0000001_seed_pose", "stage": "round_committed", "physics_world_steps": 15360, "candidate_attempts": 0, "wall_time": 1796980173.460002, "seconds": 12.69}
+RAL_BANK_ROUND {"round": 1, "stable_random": 5, "states": 5, "positive": 0, "hard": 0, "seconds": 12.692409753799438}
+RAL_LIVE {"round": 2, "batch": "r0000002_random", "stage": "sample_and_settle", "physics_world_steps": 15360, "candidate_attempts": 0, "wall_time": 1796980173.464174}
+RAL_DISCOVERY_MASK {'round': 2, 'requested': 8, 'settled': 8, 'easy_skipped': 0, 'source': 'seed_pose'}
+RAL_LIVE {"round": 2, "batch": "r0000002_seed_pose", "stage": "observe", "physics_world_steps": 16704, "candidate_attempts": 0, "wall_time": 1796980175.1772037, "stable_worlds": 8}
+RAL_LIVE {"round": 2, "batch": "r0000002_seed_pose", "stage": "graspnet_inference", "physics_world_steps": 16704, "candidate_attempts": 0, "wall_time": 1796980178.8242524, "wrist_eligible": 0}
+RAL_LIVE {"round": 2, "batch": "r0000002_seed_pose", "stage": "graspnet_complete", "physics_world_steps": 16704, "candidate_attempts": 0, "wall_time": 1796980178.827912, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000002_seed_pose positive 0 hard 0 states 8
+RAL_LIVE {"round": 2, "batch": "r0000002_seed_pose", "stage": "collection_complete", "physics_world_steps": 16704, "candidate_attempts": 0, "wall_time": 1796980178.8527777, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 2, "batch": "r0000002_seed_pose", "stage": "round_committed", "physics_world_steps": 16704, "candidate_attempts": 0, "wall_time": 1796980178.857337, "seconds": 5.39}
+RAL_BANK_ROUND {"round": 2, "stable_random": 8, "states": 8, "positive": 0, "hard": 0, "seconds": 5.399716138839722}
+RAL_LIVE {"round": 3, "batch": "r0000003_random", "stage": "sample_and_settle", "physics_world_steps": 16704, "candidate_attempts": 0, "wall_time": 1796980178.864098}
+RAL_DISCOVERY_MASK {'round': 3, 'requested': 8, 'settled': 8, 'easy_skipped': 0, 'source': 'random_drop'}
+RAL_LIVE {"round": 3, "batch": "r0000003_random", "stage": "observe", "physics_world_steps": 18688, "candidate_attempts": 0, "wall_time": 1796980180.9677386, "stable_worlds": 8}
+RAL_LIVE {"round": 3, "batch": "r0000003_random", "stage": "graspnet_inference", "physics_world_steps": 18688, "candidate_attempts": 0, "wall_time": 1796980184.613087, "wrist_eligible": 0}
+RAL_LIVE {"round": 3, "batch": "r0000003_random", "stage": "graspnet_complete", "physics_world_steps": 18688, "candidate_attempts": 0, "wall_time": 1796980184.6136308, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000003_random positive 0 hard 0 states 8
+RAL_LIVE {"round": 3, "batch": "r0000003_random", "stage": "collection_complete", "physics_world_steps": 18688, "candidate_attempts": 0, "wall_time": 1796980184.6342826, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 3, "batch": "r0000003_random", "stage": "round_committed", "physics_world_steps": 18688, "candidate_attempts": 0, "wall_time": 1796980184.6419525, "seconds": 5.78}
+RAL_BANK_ROUND {"round": 3, "stable_random": 8, "states": 8, "positive": 0, "hard": 0, "seconds": 5.7846360206604}
+RAL_LIVE {"round": 4, "batch": "r0000004_random", "stage": "sample_and_settle", "physics_world_steps": 18688, "candidate_attempts": 0, "wall_time": 1796980184.6489747}
+RAL_DISCOVERY_MASK {'round': 4, 'requested': 8, 'settled': 7, 'easy_skipped': 0, 'source': 'random_drop'}
+RAL_LIVE {"round": 4, "batch": "r0000004_random", "stage": "observe", "physics_world_steps": 27008, "candidate_attempts": 0, "wall_time": 1796980196.461111, "stable_worlds": 7}
+RAL_LIVE {"round": 4, "batch": "r0000004_random", "stage": "graspnet_inference", "physics_world_steps": 27008, "candidate_attempts": 0, "wall_time": 1796980199.9414227, "wrist_eligible": 0}
+RAL_LIVE {"round": 4, "batch": "r0000004_random", "stage": "graspnet_complete", "physics_world_steps": 27008, "candidate_attempts": 0, "wall_time": 1796980199.9419787, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000004_random positive 0 hard 0 states 7
+RAL_LIVE {"round": 4, "batch": "r0000004_random", "stage": "collection_complete", "physics_world_steps": 27008, "candidate_attempts": 0, "wall_time": 1796980199.9638786, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 4, "batch": "r0000004_random", "stage": "round_committed", "physics_world_steps": 27008, "candidate_attempts": 0, "wall_time": 1796980199.9714909, "seconds": 15.32}
+RAL_BANK_ROUND {"round": 4, "stable_random": 7, "states": 7, "positive": 0, "hard": 0, "seconds": 15.326738357543945}
+RAL_BANK_PROGRESS {"status": "COLLECTING", "rounds_completed": 5, "random_drop_attempts": 16, "stable_random_states": 15, "states": 34, "positive": 0, "hard": 0, "unknown": 34, "transitions": 0, "paired_hard": 0, "random_reset_paired_hard": 0, "stable_seed_states": 19, "seed_search_attempts": 24, "pose_bin_note": "approximate 2cm XYZ and quaternion-component bins; not symmetry-aware", "formal_ready": false, "physics_world_steps_this_process": 27008, "candidate_attempts_this_process": 0}
+RAL_LIVE {"round": 5, "batch": "r0000005_random", "stage": "sample_and_settle", "physics_world_steps": 27008, "candidate_attempts": 0, "wall_time": 1796980200.0194793}
+RAL_DISCOVERY_MASK {'round': 5, 'requested': 8, 'settled': 4, 'easy_skipped': 0, 'source': 'random_drop'}
+RAL_LIVE {"round": 5, "batch": "r0000005_random", "stage": "observe", "physics_world_steps": 35328, "candidate_attempts": 0, "wall_time": 1796980210.3486822, "stable_worlds": 4}
+RAL_LIVE {"round": 5, "batch": "r0000005_random", "stage": "graspnet_inference", "physics_world_steps": 35328, "candidate_attempts": 0, "wall_time": 1796980212.4942636, "wrist_eligible": 0}
+RAL_LIVE {"round": 5, "batch": "r0000005_random", "stage": "graspnet_complete", "physics_world_steps": 35328, "candidate_attempts": 0, "wall_time": 1796980212.494593, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000005_random positive 0 hard 0 states 4
+RAL_LIVE {"round": 5, "batch": "r0000005_random", "stage": "collection_complete", "physics_world_steps": 35328, "candidate_attempts": 0, "wall_time": 1796980212.5103235, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 5, "batch": "r0000005_random", "stage": "round_committed", "physics_world_steps": 35328, "candidate_attempts": 0, "wall_time": 1796980212.5186152, "seconds": 12.5}
+RAL_BANK_ROUND {"round": 5, "stable_random": 4, "states": 4, "positive": 0, "hard": 0, "seconds": 12.499868154525757}
+RAL_LIVE {"round": 6, "batch": "r0000006_random", "stage": "sample_and_settle", "physics_world_steps": 35328, "candidate_attempts": 0, "wall_time": 1796980212.519435}
+RAL_DISCOVERY_MASK {'round': 6, 'requested': 8, 'settled': 8, 'easy_skipped': 0, 'source': 'random_drop'}
+RAL_LIVE {"round": 6, "batch": "r0000006_random", "stage": "observe", "physics_world_steps": 37248, "candidate_attempts": 0, "wall_time": 1796980214.4843285, "stable_worlds": 8}
+RAL_LIVE {"round": 6, "batch": "r0000006_random", "stage": "graspnet_inference", "physics_world_steps": 37248, "candidate_attempts": 0, "wall_time": 1796980218.1715646, "wrist_eligible": 0}
+RAL_LIVE {"round": 6, "batch": "r0000006_random", "stage": "graspnet_complete", "physics_world_steps": 37248, "candidate_attempts": 0, "wall_time": 1796980218.1720943, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000006_random positive 0 hard 0 states 8
+RAL_LIVE {"round": 6, "batch": "r0000006_random", "stage": "collection_complete", "physics_world_steps": 37248, "candidate_attempts": 0, "wall_time": 1796980218.2021744, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 6, "batch": "r0000006_random", "stage": "round_committed", "physics_world_steps": 37248, "candidate_attempts": 0, "wall_time": 1796980218.2063894, "seconds": 5.69}
+RAL_BANK_ROUND {"round": 6, "stable_random": 8, "states": 8, "positive": 0, "hard": 0, "seconds": 5.692198276519775}
+RAL_LIVE {"round": 7, "batch": "r0000007_random", "stage": "sample_and_settle", "physics_world_steps": 37248, "candidate_attempts": 0, "wall_time": 1796980218.2119112}
+RAL_DISCOVERY_MASK {'round': 7, 'requested': 8, 'settled': 8, 'easy_skipped': 0, 'source': 'random_drop'}
+RAL_LIVE {"round": 7, "batch": "r0000007_random", "stage": "observe", "physics_world_steps": 39360, "candidate_attempts": 0, "wall_time": 1796980220.7086072, "stable_worlds": 8}
+RAL_LIVE {"round": 7, "batch": "r0000007_random", "stage": "graspnet_inference", "physics_world_steps": 39360, "candidate_attempts": 0, "wall_time": 1796980224.3274744, "wrist_eligible": 0}
+RAL_LIVE {"round": 7, "batch": "r0000007_random", "stage": "graspnet_complete", "physics_world_steps": 39360, "candidate_attempts": 0, "wall_time": 1796980224.3278017, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000007_random positive 0 hard 0 states 8
+RAL_LIVE {"round": 7, "batch": "r0000007_random", "stage": "collection_complete", "physics_world_steps": 39360, "candidate_attempts": 0, "wall_time": 1796980224.349778, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 7, "batch": "r0000007_random", "stage": "round_committed", "physics_world_steps": 39360, "candidate_attempts": 0, "wall_time": 1796980224.3670843, "seconds": 6.16}
+RAL_BANK_ROUND {"round": 7, "stable_random": 8, "states": 8, "positive": 0, "hard": 0, "seconds": 6.155966520309448}
+RAL_LIVE {"round": 8, "batch": "r0000008_random", "stage": "sample_and_settle", "physics_world_steps": 39360, "candidate_attempts": 0, "wall_time": 1796980224.371176}
+RAL_DISCOVERY_MASK {'round': 8, 'requested': 8, 'settled': 5, 'easy_skipped': 0, 'source': 'random_drop'}
+RAL_LIVE {"round": 8, "batch": "r0000008_random", "stage": "observe", "physics_world_steps": 47680, "candidate_attempts": 0, "wall_time": 1796980234.540969, "stable_worlds": 5}
+RAL_LIVE {"round": 8, "batch": "r0000008_random", "stage": "graspnet_inference", "physics_world_steps": 47680, "candidate_attempts": 0, "wall_time": 1796980236.9614341, "wrist_eligible": 0}
+RAL_LIVE {"round": 8, "batch": "r0000008_random", "stage": "graspnet_complete", "physics_world_steps": 47680, "candidate_attempts": 0, "wall_time": 1796980236.9650648, "inference_seconds": 0.0}
+RAL_BANK_BATCH r0000008_random positive 0 hard 0 states 5
+RAL_LIVE {"round": 8, "batch": "r0000008_random", "stage": "collection_complete", "physics_world_steps": 47680, "candidate_attempts": 0, "wall_time": 1796980236.9799628, "positive": 0, "hard": 0}
+RAL_LIVE {"round": 8, "batch": "r0000008_random", "stage": "round_committed", "physics_world_steps": 47680, "candidate_attempts": 0, "wall_time": 1796980236.9913561, "seconds": 12.62}
+RAL_BANK_ROUND {"round": 8, "stable_random": 5, "states": 5, "positive": 0, "hard": 0, "seconds": 12.620999813079834}
+RAL_BANK_PROGRESS {"status": "COLLECTING", "rounds_completed": 9, "random_drop_attempts": 48, "stable_random_states": 40, "states": 59, "positive": 0, "hard": 0, "unknown": 59, "transitions": 0, "paired_hard": 0, "random_reset_paired_hard": 0, "stable_seed_states": 19, "seed_search_attempts": 24, "pose_bin_note": "approximate 2cm XYZ and quaternion-component bins; not symmetry-aware", "formal_ready": false, "physics_world_steps_this_process": 47680, "candidate_attempts_this_process": 0}
+RAL_BANK_PROGRESS {"status": "COLLECTING", "rounds_completed": 9, "random_drop_attempts": 48, "stable_random_states": 40, "states": 59, "positive": 0, "hard": 0, "unknown": 59, "transitions": 0, "paired_hard": 0, "random_reset_paired_hard": 0, "stable_seed_states": 19, "seed_search_attempts": 24, "pose_bin_note": "approximate 2cm XYZ and quaternion-component bins; not symmetry-aware", "formal_ready": false, "physics_world_steps_this_process": 47680, "candidate_attempts_this_process": 0}

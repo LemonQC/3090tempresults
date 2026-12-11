@@ -1,0 +1,282 @@
+{
+  "protocol": "ral_seed_pilot_report_v1",
+  "dataset": "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/unified_4090/seed_pilot/run_20261211T090815_G00ANs/dataset",
+  "formal_ready": false,
+  "planned_rounds": 9,
+  "committed_rounds": 9,
+  "fatal": null,
+  "by_source": {
+    "seed_pose": {
+      "slots": 24,
+      "requested": 24,
+      "accepted": 19,
+      "not_requested": 0,
+      "not_accepted": 5,
+      "UNKNOWN_OBSERVATION": 19,
+      "unknown": 19,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "random_drop": {
+      "slots": 48,
+      "requested": 48,
+      "accepted": 40,
+      "not_requested": 0,
+      "not_accepted": 8,
+      "UNKNOWN_OBSERVATION": 40,
+      "unknown": 40,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    }
+  },
+  "by_object": {
+    "gomp_seen_001": {
+      "slots": 18,
+      "requested": 18,
+      "accepted": 16,
+      "not_requested": 0,
+      "not_accepted": 2,
+      "UNKNOWN_OBSERVATION": 16,
+      "unknown": 16,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_002": {
+      "slots": 18,
+      "requested": 18,
+      "accepted": 15,
+      "not_requested": 0,
+      "not_accepted": 3,
+      "UNKNOWN_OBSERVATION": 15,
+      "unknown": 15,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_007": {
+      "slots": 18,
+      "requested": 18,
+      "accepted": 16,
+      "not_requested": 0,
+      "not_accepted": 2,
+      "UNKNOWN_OBSERVATION": 16,
+      "unknown": 16,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_049": {
+      "slots": 18,
+      "requested": 18,
+      "accepted": 12,
+      "not_requested": 0,
+      "not_accepted": 6,
+      "UNKNOWN_OBSERVATION": 12,
+      "unknown": 12,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    }
+  },
+  "by_object_source": {
+    "gomp_seen_001/seed_pose": {
+      "slots": 6,
+      "requested": 6,
+      "accepted": 5,
+      "not_requested": 0,
+      "not_accepted": 1,
+      "UNKNOWN_OBSERVATION": 5,
+      "unknown": 5,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_002/seed_pose": {
+      "slots": 6,
+      "requested": 6,
+      "accepted": 5,
+      "not_requested": 0,
+      "not_accepted": 1,
+      "UNKNOWN_OBSERVATION": 5,
+      "unknown": 5,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_007/seed_pose": {
+      "slots": 6,
+      "requested": 6,
+      "accepted": 6,
+      "not_requested": 0,
+      "not_accepted": 0,
+      "UNKNOWN_OBSERVATION": 6,
+      "unknown": 6,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_049/seed_pose": {
+      "slots": 6,
+      "requested": 6,
+      "accepted": 3,
+      "not_requested": 0,
+      "not_accepted": 3,
+      "UNKNOWN_OBSERVATION": 3,
+      "unknown": 3,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_001/random_drop": {
+      "slots": 12,
+      "requested": 12,
+      "accepted": 11,
+      "not_requested": 0,
+      "not_accepted": 1,
+      "UNKNOWN_OBSERVATION": 11,
+      "unknown": 11,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_002/random_drop": {
+      "slots": 12,
+      "requested": 12,
+      "accepted": 10,
+      "not_requested": 0,
+      "not_accepted": 2,
+      "UNKNOWN_OBSERVATION": 10,
+      "unknown": 10,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_007/random_drop": {
+      "slots": 12,
+      "requested": 12,
+      "accepted": 10,
+      "not_requested": 0,
+      "not_accepted": 2,
+      "UNKNOWN_OBSERVATION": 10,
+      "unknown": 10,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    },
+    "gomp_seen_049/random_drop": {
+      "slots": 12,
+      "requested": 12,
+      "accepted": 9,
+      "not_requested": 0,
+      "not_accepted": 3,
+      "UNKNOWN_OBSERVATION": 9,
+      "unknown": 9,
+      "positive": 0,
+      "hard": 0,
+      "positive_per_requested": 0.0,
+      "positive_per_verified_label": null,
+      "label_yield_per_requested": 0.0
+    }
+  },
+  "trial_status": {},
+  "trial_status_by_source": {},
+  "rounds": [
+    {
+      "round": 0,
+      "planned": "seed_pose",
+      "actual": "seed_pose",
+      "requested": 8,
+      "accepted": 6
+    },
+    {
+      "round": 1,
+      "planned": "seed_pose",
+      "actual": "seed_pose",
+      "requested": 8,
+      "accepted": 5
+    },
+    {
+      "round": 2,
+      "planned": "seed_pose",
+      "actual": "seed_pose",
+      "requested": 8,
+      "accepted": 8
+    },
+    {
+      "round": 3,
+      "planned": "random_drop",
+      "actual": "random_drop",
+      "requested": 8,
+      "accepted": 8
+    },
+    {
+      "round": 4,
+      "planned": "random_pose_reset",
+      "actual": "random_drop",
+      "requested": 8,
+      "accepted": 7
+    },
+    {
+      "round": 5,
+      "planned": "random_drop",
+      "actual": "random_drop",
+      "requested": 8,
+      "accepted": 4
+    },
+    {
+      "round": 6,
+      "planned": "random_pose_reset",
+      "actual": "random_drop",
+      "requested": 8,
+      "accepted": 8
+    },
+    {
+      "round": 7,
+      "planned": "random_drop",
+      "actual": "random_drop",
+      "requested": 8,
+      "accepted": 8
+    },
+    {
+      "round": 8,
+      "planned": "random_pose_reset",
+      "actual": "random_drop",
+      "requested": 8,
+      "accepted": 5
+    }
+  ],
+  "notes": [
+    "not_accepted includes instability or unchanged perturbation; not a negative label",
+    "random_pose_reset is not an executed nonprehensile action",
+    "No PPO; sampling groups are diagnostic, not a matched causal comparison."
+  ]
+}
