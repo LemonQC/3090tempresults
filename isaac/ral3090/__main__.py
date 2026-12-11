@@ -30,6 +30,7 @@ def main():
     p.add_argument("--visual-width",type=int,default=160)
     p.add_argument("--visual-height",type=int,default=120)
     p.add_argument("--render-chunk",type=int,default=16)
+    p.add_argument("--tune-render-chunk",action="store_true",help="Benchmark valid visual chunks up to --render-chunk on the same scene")
     p.add_argument("--raster-backend",choices=("cuda","gl"),default="cuda")
     p.add_argument("--dls-mode",choices=("substep","control"),default="substep")
     p.add_argument("--closed-loop",action="store_true",help="Use new live Cartesian DLS rather than a saved action trace in gpu-audit")
@@ -78,8 +79,8 @@ def main():
     if a.stage=="shape-audit" and not a.manifest:
         p.error("shape-audit requires --manifest with the frozen asset list")
     if a.stage=="gpu-visual":
-        if not 1<=a.worlds<=2048 or not 1<=a.visual_steps<=1000 or not 1<=a.render_chunk<=64:
-            p.error("gpu-visual requires 1..2048 worlds, 1..1000 control steps and 1..64 render chunk")
+        if not 1<=a.worlds<=2048 or not 1<=a.visual_steps<=1000 or not 1<=a.render_chunk<=256:
+            p.error("gpu-visual requires 1..2048 worlds, 1..1000 control steps and 1..256 render chunk")
         if not 32<=a.visual_width<=640 or not 32<=a.visual_height<=480 or a.visual_width*3!=a.visual_height*4:
             p.error("gpu-visual requires a 4:3 policy resolution in supported bounds")
         if a.visual_reference and (a.worlds>8 or a.visual_calibration):
@@ -136,7 +137,7 @@ def main():
         elif a.stage=="gpu-visual":
             from .gpu_visual_benchmark import run
             run(manifest,out,a.worlds,a.visual_steps,a.visual_asset,a.visual_calibration,a.visual_reference,
-                width=a.visual_width,height=a.visual_height,chunk_worlds=a.render_chunk,backend=a.raster_backend)
+                width=a.visual_width,height=a.visual_height,chunk_worlds=a.render_chunk,backend=a.raster_backend,tune_chunks=a.tune_render_chunk)
         elif a.stage=="gpu-qualification":
             from .gpu_qualification import run
             run(settings,manifest,a.source[0].resolve(),out)
