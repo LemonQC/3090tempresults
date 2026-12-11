@@ -106,14 +106,15 @@ function render(d){
  $("objectRows").innerHTML=(c.objects||[]).map(o=>"<tr>"+[o.object_id,o.requested,o.accepted,o.A,o.D,o.U].map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("");
  chart("bank",c.history||[],"round",[["A","A · 成功"],["D","D · 有界失败"],["U","U · 未知"]],{min:0});
  const live=l.live||{},lh=live.status==="TRAINING"&&Array.isArray(live.history)?live.history:(l.history||[]);
- const tc=l.class_counts?.train||{},vc=l.class_counts?.validation||{};
- $("pointnetStatus").textContent=(live.status==="TRAINING"?"训练中："+fmt(live.epoch)+" / "+fmt(live.epochs)+" epoch":l.status||"NOT_STARTED")+" · 训练A/D："+fmt(tc["1"])+" / "+fmt(tc["0"])+" · 验证A/D："+fmt(vc["1"])+" / "+fmt(vc["0"])+(l.qualified_for_ppo?"":" · 尚未取得PPO使用资格");
+ const classes=live.status==="TRAINING"&&live.class_counts?live.class_counts:l.class_counts;
+ const tc=classes?.train||{},vc=classes?.validation||{};
+ $("pointnetStatus").textContent=(live.status==="TRAINING"?"训练记录："+fmt(live.epoch)+" / "+fmt(live.epochs)+" epoch · "+fmt(Date.now()/1000-live.unix_s)+" 秒前":l.status||"NOT_STARTED")+" · 训练A/D："+fmt(tc["1"])+" / "+fmt(tc["0"])+" · 验证A/D："+fmt(vc["1"])+" / "+fmt(vc["0"])+(l.qualified_for_ppo?"":" · 尚未取得PPO使用资格");
  chart("superLoss",lh,"epoch",[["loss","BCE"]],{min:0});chart("superScore",lh,"epoch",[["auroc","AUROC"],["balanced_accuracy","Balanced accuracy"]],{min:0,max:1});chart("brier",lh,"epoch",[["brier","Brier"]],{min:0});
  const vs=d.videos||[],key=vs.map(x=>x.case).join("|");
  $("videoStatus").textContent="已验证录像："+vs.length+" / 5 · 固定外部RGB，640×480，20 FPS。";
  if(key!==videoKey||!$("videoGrid").children.length){videoKey=key;const grid=$("videoGrid");grid.replaceChildren();
  if(!vs.length){const e=document.createElement("div");e.className="empty";e.textContent="暂无符合条件的连续D→A成功录像。";grid.append(e);}
- for(const v of vs){const article=document.createElement("article");article.className="card";const title=document.createElement("h3");title.textContent=v.object_id+" · "+v.split;article.append(title);const video=document.createElement("video");video.controls=true;video.preload="metadata";video.playsInline=true;video.width=640;video.height=480;video.src=v.video;article.append(video);const note=document.createElement("p");note.textContent=v.method+" · "+fmt(v.duration_s,2)+" s · 抬升 "+fmt(v.min_lift_m*100,2)+" cm · 保持 "+fmt(v.hold_seconds,2)+" s";article.append(note);const a=document.createElement("a");a.href=v.evidence;a.textContent="物理验证证据 JSON";article.append(a);grid.append(article);}}
+ for(const v of vs){const article=document.createElement("article");article.className="card";const title=document.createElement("h3");title.textContent=v.object_id+" · "+v.split;article.append(title);const video=document.createElement("video");video.controls=true;video.preload="metadata";video.playsInline=true;video.width=640;video.height=480;video.src=v.video;article.append(video);const note=document.createElement("p");note.textContent=v.method+" · "+fmt(v.duration_s,2)+" s · 抬升 "+fmt(val(v.min_lift_m)?v.min_lift_m*100:null,2)+" cm · 保持 "+fmt(v.hold_seconds,2)+" s";article.append(note);const a=document.createElement("a");a.href=v.evidence;a.textContent="物理验证证据 JSON";article.append(a);grid.append(article);}}
 }
 let lastData=null;
 async function refresh(){try{const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);lastData=await r.json();render(lastData);}catch(e){$("connection").textContent="读取失败 · "+e.message;$("connection").className="status warn";}finally{setTimeout(refresh,5000);}}
