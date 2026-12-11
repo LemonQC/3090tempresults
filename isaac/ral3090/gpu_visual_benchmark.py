@@ -39,7 +39,7 @@ def report_progress(out,phase,**fields):
 
 @torch.no_grad()
 def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False,
-        width=160,height=120,chunk_worlds=16,backend="cuda"):
+        width=160,height=120,chunk_worlds=16,backend="cuda",tune_chunks=False):
     import isaaclab.sim as sim_utils
     from isaaclab.envs import ManagerBasedEnv
     from isaaclab.managers import ObservationGroupCfg,ObservationTermCfg
@@ -254,6 +254,64 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
             atomic_json(out/"reference_metrics.json",result)
             print("RAL_REFERENCE_RESULT",json.dumps(result),flush=True)
             if status!="PASS":raise RuntimeError("Native vs lightweight depth qualification failed; inspect reference_metrics.json")
+        # Tune the real full-scene observation workload on this GPU, using
+        # identical live link poses and the same raster / point-cloud math.
+        # Never equate memory allocation with useful throughput.
+        if tune_chunks:
+            reset()
+            pose=body_poses()
+            choices=sorted({min(n,k) for k in (16,32,64,128,256,chunk_worlds)
+                            if k<=chunk_worlds or k==16})
+            choices=[k for k in choices if k<=chunk_worlds]
+            trials=[]
+            chosen=None
+            best=float("inf")
+            for k in choices:
+                renderer.chunk=k
+                torch.cuda.synchronize()
+                free,total=torch.cuda.mem_get_info(device)
+                # Conservative screening of transient geometry and pixel
+                # tensors; this is not a guarantee of rasterizer workspace.
+                estimate=k*(inventory["vertices"]*160+width*height*160)
+                if estimate>.60*free and chosen is not None:
+                    trials.append(dict(chunk_worlds=k,status="SKIPPED_MEMORY_HEADROOM",
+                                       estimated_transient_bytes=estimate,free_bytes=free))
+                    atomic_json(out/"render_chunk_tuning.json",dict(trials=trials,selected_chunk_worlds=chosen))
+                    continue
+                report_progress(out,"render_chunk_tuning",worlds=n,chunk_worlds=k)
+                try:
+                    for _ in range(2):
+                        renderer.observe(pose)
+                    torch.cuda.synchronize()
+                    torch.cuda.reset_peak_memory_stats(device)
+                    start=perf_counter()
+                    for _ in range(3):
+                        state=renderer.observe(pose)
+                    torch.cuda.synchronize()
+                    seconds=(perf_counter()-start)/3.
+                    valid=float(state["observation_valid"].float().mean())
+                    del state
+                    row=dict(chunk_worlds=k,status="PASS" if valid==1. else "INVALID_OBSERVATIONS",
+                             seconds_per_scene=seconds,observations_s=n/seconds,
+                             valid_fraction=valid,free_bytes_before=free,
+                             estimated_transient_bytes=estimate,
+                             peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(device),
+                             peak_torch_reserved_bytes=torch.cuda.max_memory_reserved(device))
+                    trials.append(row)
+                    if valid==1. and seconds<best:
+                        chosen=k;best=seconds
+                except torch.cuda.OutOfMemoryError:
+                    trials.append(dict(chunk_worlds=k,status="TORCH_CUDA_OOM"))
+                    torch.cuda.empty_cache()
+                    # Do not try still larger batches after a memory failure.
+                    atomic_json(out/"render_chunk_tuning.json",dict(trials=trials,selected_chunk_worlds=chosen))
+                    break
+                atomic_json(out/"render_chunk_tuning.json",dict(trials=trials,selected_chunk_worlds=chosen))
+            if chosen is None:
+                raise RuntimeError("No valid render chunk passed throughput tuning")
+            chunk_worlds=chosen
+            renderer.chunk=chosen
+            report_progress(out,"render_chunk_selected",worlds=n,chunk_worlds=chosen)
         # Actual vectorized physics advances in BOTH benchmark modes. No
         # manipulation reward or policy is involved. Small commanded joint
         # changes exercise the renderer's live robot occlusion transforms.
@@ -295,7 +353,8 @@ def run(manifest,out,worlds,steps,asset_id,calibration_path=None,reference=False
                     worlds=n,asset_id=asset_id,reference=reference,backend=backend,
                     scene_setup_seconds=setup,physics_dt=dt,control_period_s=dt*sub,
                     phases=phases,vertices=inventory["vertices"],triangles=inventory["triangles"],
-                    render_chunk_worlds=chunk_worlds,native_camera_count=n if reference else 0,
+                    render_chunk_worlds=chunk_worlds,render_chunk_autotuned=tune_chunks,
+                    native_camera_count=n if reference else 0,
                     resolution=[width,height],policy_points=512,
                     physical_grasp_test=False,ppo_test=False,real_camera_validated=False)
         atomic_json(out/"summary.json",result)
