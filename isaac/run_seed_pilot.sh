@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 # Separate offline diagnostic. Does not change the original collector or train PPO.
 set -euo pipefail
+# Network/package installation is opt-in; never modify the existing CUDA env.
+install_deps=0
+preflight_only=0
+for arg in "$@"; do
+    case "$arg" in
+        --install-deps) install_deps=1 ;;
+        --preflight-only) preflight_only=1 ;;
+        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only]"; exit 2 ;;
+    esac
+done
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 platform="${SRNEW_ROOT:-$(dirname -- "$checkout")}"
 revision=dc3d2ad96f1fd8f30e1d951ef7cd81fba12caaba
@@ -10,7 +20,7 @@ export PYTHONPATH="$ROOT/research/GOMP_SR5:$ROOT/hardware/sr5:$ROOT/research/sr5
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 HF_HUB_OFFLINE=1
 export OPENSSL_CONF="$ROOT/envs/gomp/ssl/openssl.cnf"
 stack="${RAL_GRASPNET_STACK:-/data/GraspPushFlicks}"
-grasp_python="$stack/.conda/isaac-apfg/bin/python"
+grasp_python="${RAL_GRASPNET_PYTHON:-$stack/.conda/isaac-apfg/bin/python}"
 grasp_root="$stack/third_party/graspnet-baseline"
 weights="$stack/assets/models/graspnet/checkpoint-rs.tar"
 asset_root="$ROOT/GOMP/data/GOMP_USD"
@@ -40,6 +50,65 @@ printf '%s\n' "$revision" > "$code/.exported_revision"
 "$PYTHON" "$checkout/isaac/seed_pilot_overlay.py" "$code/RAL_Isaac/scripts"
 cd "$code/RAL_Isaac"
 "$PYTHON" -m compileall -q scripts/
+# The shared worker deliberately clears PYTHONPATH. Explicit dependency roots
+# are passed through a separate variable and appended to its own sys.path.
+deps="${RAL_GRASPNET_DEPS_DIR:-$checkout/unified_4090/graspnet_deps}"
+extras="${RAL_GRASPNET_EXTRA_PATHS:-}"
+for d in "$stack/third_party/graspnetAPI" "$stack/third_party/graspnet-api" "$ROOT/research/graspnetAPI" "$ROOT/third_party/graspnetAPI" "$deps"; do
+    if [[ -d "$d" ]]; then extras="${extras:+$extras:}$d"; fi
+done
+export RAL_GRASPNET_EXTRA_PATHS="$extras"
+grasp_bin="$(dirname "$grasp_python")"
+run_grasp_python() {
+    env -u PYTHONPATH -u PYTHONHOME -u LD_PRELOAD -u LD_LIBRARY_PATH \
+        PATH="$grasp_bin:$PATH" LD_LIBRARY_PATH="$(dirname "$grasp_bin")/lib" "$grasp_python" "$@"
+}
+cloud="${RAL_GRASPNET_PREFLIGHT_CLOUD:-}"
+if [[ -z "$cloud" ]]; then
+    cloud="$(find "$work" -type f -path '*/dataset/batches/*/clouds/env_*.npz' -print -quit)"
+fi
+preflight_args=(--scripts "$code/RAL_Isaac/scripts" --graspnet-root "$grasp_root" --graspnet-checkpoint "$weights")
+if [[ -n "$cloud" ]]; then preflight_args+=(--cloud "$cloud"); fi
+preflight() {
+    run_grasp_python "$checkout/isaac/graspnet_preflight.py" "${preflight_args[@]}" 2>&1 | tee "$out/graspnet_preflight.log" | tee -a "$out/run.log"
+}
+preflight_failed() {
+    printf '{"status":"GRASPNET_PREFLIGHT_FAILED","error":"See graspnet_preflight.log and run.log; Isaac was not started."}\n' > "$out/fatal.json"
+    "$PYTHON" "$checkout/isaac/seed_pilot_audit.py" "$out" > "$run/seed_pilot_report.json"
+    echo "Preflight failed. Report: $run/seed_pilot_report.json"
+    exit 2
+}
+if ! preflight; then
+    if [[ "$install_deps" != 1 ]]; then
+        echo 'If the failure is missing graspnetAPI/grasp_nms/Open3D dependencies, rerun with --install-deps (isolated target).'
+        preflight_failed
+    fi
+    if ! grep -q 'ModuleNotFoundError' "$out/graspnet_preflight.log"; then
+        echo 'Failure is not a missing Python module; do not install dependencies blindly.'
+        preflight_failed
+    fi
+    if [[ -e "$deps" ]]; then
+        echo "Dependency target already exists: $deps. Inspect the error or specify a new RAL_GRASPNET_DEPS_DIR."
+        preflight_failed
+    fi
+    mkdir -p "$(dirname "$deps")"
+    stage="$(mktemp -d "$(dirname "$deps")/.graspnet_install_XXXXXX")"
+    constraints="$run/graspnet_constraints.txt"
+    # Keep the existing CUDA environment's numerical ABI; install only into a
+    # separate directory, never run pip against the original site-packages.
+    run_grasp_python -c 'from importlib.metadata import version; print("\n".join(p+"=="+version(p) for p in ("numpy","scipy","torch")))' > "$constraints"
+    if ! run_grasp_python -m pip install --disable-pip-version-check --target "$stage" --constraint "$constraints" 'graspnetAPI==1.2.11' 'grasp-nms==1.0.2' 2>&1 | tee "$out/graspnet_install.log" | tee -a "$out/run.log"; then
+        echo "Isolated install failed; staging left at $stage for diagnosis."
+        preflight_failed
+    fi
+    mv "$stage" "$deps"
+    export RAL_GRASPNET_EXTRA_PATHS="${RAL_GRASPNET_EXTRA_PATHS:+$RAL_GRASPNET_EXTRA_PATHS:}$deps"
+    preflight || preflight_failed
+fi
+if [[ "$preflight_only" == 1 ]]; then
+    echo "GraspNet preflight PASS. Logs: $out"
+    exit 0
+fi
 objects=(gomp_seen_001 gomp_seen_002 gomp_seen_007 gomp_seen_049)
 # 3 geometry-guided rounds, then 3 random + 3 parent-based perturbation rounds.
 # No resume for this pilot; each invocation creates an independent new run.
@@ -54,7 +123,7 @@ set +e
   --grasp-controller joint --robot-dynamics gomp --graspnet-collision-thresh .01 \
   --candidate-policy vertical --min-down 0 --top-k 10 --archive-mode labeled \
   --width 640 --height 480 --headless --enable_cameras --device cuda:0 --out "$out" --exit-on-complete \
-  2>&1 | tee "$out/run.log"
+  2>&1 | tee -a "$out/run.log"
 rc=${PIPESTATUS[0]}
 set -e
 "$PYTHON" "$checkout/isaac/seed_pilot_audit.py" "$out" > "$run/seed_pilot_report.json"
