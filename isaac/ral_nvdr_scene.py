@@ -124,19 +124,38 @@ class NvdrDepthRenderer:
         self.ctx=(dr.RasterizeCudaContext(device=observation.device) if backend=="cuda"
                   else dr.RasterizeGLContext(device=observation.device))
         self.near=observation.calibration.near_m;self.far=observation.calibration.far_m
+        self._triangle_body=None
 
-    @torch.no_grad()
-    def depth(self,pose):
-        """Render metric optical Z, top-left image origin, zero background."""
-        if pose.ndim!=3 or pose.shape[-1]!=7 or len(pose)>self.chunk:
-            raise ValueError("Expected a bounded batch of link-frame poses")
+    def _camera_vertices(self,pose):
         T=self.obs.T
         cam=[]
         for i,v in self.vertices:
             q=qnorm(pose[:,i,3:7])[:,None,:].expand(-1,len(v),-1)
             p=qapply(q,v[None].expand(len(pose),-1,-1))+pose[:,i,None,:3]
             cam.append((p-T[:3,3])@T[:3,:3])
-        camera=torch.cat(cam,dim=1)
+        return torch.cat(cam,dim=1)
+
+    def triangle_body(self):
+        # Diagnostics only; actor input remains unsegmented metric depth.
+        if self._triangle_body is None:
+            ends=torch.tensor(np.cumsum([len(v) for _,v in self.vertices]),
+                              device=self.triangles.device,dtype=torch.long)
+            groups=torch.tensor([i for i,_ in self.vertices],device=ends.device,dtype=torch.long)
+            index=torch.bucketize(self.triangles.long().contiguous(),ends,right=True)
+            if not bool((index==index[:,:1]).all()):
+                raise RuntimeError("A triangle spans independent rigid bodies")
+            self._triangle_body=groups[index[:,0]]
+        return self._triangle_body
+
+    @torch.no_grad()
+    def depth(self,pose,*,return_body=False):
+        """Render metric optical Z, top-left image origin, zero background.
+
+        Optional body IDs are for renderer qualification only, never the actor.
+        """
+        if pose.ndim!=3 or pose.shape[-1]!=7 or len(pose)>self.chunk:
+            raise ValueError("Expected a bounded batch of link-frame poses")
+        camera=self._camera_vertices(pose)
         x,y,z=camera.unbind(-1)
         w,h=self.obs.width,self.obs.height
         near,far=self.near,self.far
@@ -150,7 +169,12 @@ class NvdrDepthRenderer:
         zz,_=self.dr.interpolate(z[...,None].contiguous(),rast,self.triangles)
         d=zz[...,0]
         valid=(rast[...,3]>0)&torch.isfinite(d)&(d>=near)&(d<=far)
-        return torch.where(valid,d,torch.zeros_like(d)).flip(1).contiguous()
+        depth=torch.where(valid,d,torch.zeros_like(d)).flip(1).contiguous()
+        if not return_body:return depth
+        ix=(rast[...,3].long()-1).clamp(0,len(self.triangles)-1)
+        owners=self.triangle_body()[ix]
+        owners=torch.where(valid,owners,torch.full_like(owners,-1)).flip(1).contiguous()
+        return depth,owners
 
     @torch.no_grad()
     def observe(self,pose,*,noise=None,generator=None):
