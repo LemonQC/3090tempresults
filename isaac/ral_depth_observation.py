@@ -7,6 +7,7 @@ preprocessor. The real camera must use measured intrinsics/extrinsics.
 """
 from dataclasses import dataclass
 import json
+import math
 import torch
 import torch.nn.functional as F
 
@@ -45,10 +46,10 @@ class DepthCalibration:
             raise ValueError("Invalid optical-to-base transform")
         R=T[:3,:3]
         if not bool(torch.allclose(T[3],T.new_tensor([0,0,0,1]),atol=1e-5)
-                    and torch.allclose(R.T@R,torch.eye(3,device=device),atol=1e-4)
+                    and torch.allclose(R.T@R,torch.eye(3,device=T.device,dtype=T.dtype),atol=1e-4)
                     and (torch.det(R)-1).abs()<1e-4):
             raise ValueError("Optical-to-base must be a proper rigid transform")
-        if min(self.width,self.height,self.fx,self.fy,self.depth_unit_m,self.near_m)<=0 or self.far_m<=self.near_m:
+        if not all(math.isfinite(v) for v in (self.fx,self.fy,self.cx,self.cy,self.depth_unit_m,self.near_m,self.far_m,self.pixel_center_offset)) or self.pixel_center_offset not in (0.,.5) or min(self.width,self.height,self.fx,self.fy,self.depth_unit_m,self.near_m)<=0 or self.far_m<=self.near_m:
             raise ValueError("Invalid camera calibration")
         return T
 
@@ -63,6 +64,7 @@ class DepthObservation:
         self.width=width;self.height=height;self.num_points=num_points
         self.device=torch.device(device)
         self.T=calibration.transform(self.device)
+        self.device=self.T.device
         self.fx,self.fy,self.cx,self.cy=calibration.boundary_intrinsics(width,height)
         v,u=torch.meshgrid(torch.arange(height,device=self.device,dtype=torch.float32)+.5,
                           torch.arange(width,device=self.device,dtype=torch.float32)+.5,indexing="ij")
