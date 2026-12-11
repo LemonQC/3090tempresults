@@ -105,6 +105,10 @@ fi
 if (( visual_v3 )); then
     "$PYTHON" "$checkout/isaac/visual_v3_overlay.py" "$code/RAL_Isaac/scripts"
 fi
+if [[ -n "$campaign_dir" ]]; then
+    "$PYTHON" "$checkout/isaac/gomp_campaign_overlay.py" "$code/RAL_Isaac/scripts" \
+        "$checkout/isaac/reports/vector_benchmark/run_20261211T151219_unx6S3/reference/depth_calibration.json"
+fi
 if (( visual_pilot )); then
     # The archived 512-world result qualifies basic control only; it does
     # not qualify this different vision-enabled URDF scene.
