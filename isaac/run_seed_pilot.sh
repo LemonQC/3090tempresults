@@ -6,6 +6,8 @@ install_deps=0
 preflight_only=0
 executor_args=()
 visual_pilot=0
+visual_v2=0
+worlds=8
 rounds=9
 candidate_policy=vertical
 for arg in "$@"; do
@@ -14,9 +16,17 @@ for arg in "$@"; do
         --preflight-only) preflight_only=1 ;;
         --dls-v4) executor_args=(--ral-dls-v4) ;;
         --visual-pilot) visual_pilot=1; executor_args=(--ral-dls-v4); rounds=5; candidate_policy=score ;;
-        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot]"; exit 2 ;;
+        --visual-pilot-v2) visual_pilot=1; visual_v2=1; rounds=5; candidate_policy=score ;;
+        --worlds=*) worlds="${arg#*=}" ;;
+        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot | --visual-pilot-v2 [--worlds=8|16]]"; exit 2 ;;
     esac
 done
+if (( visual_v2 )); then
+    [[ "$worlds" == 8 || "$worlds" == 16 ]] || { echo 'v2 permits 8 or 16 worlds only'; exit 2; }
+    executor_args=(--ral-dls-v4 --ral-visual-v2)
+elif [[ "$worlds" != 8 ]]; then
+    echo '16-world diagnostic requires --visual-pilot-v2'; exit 2
+fi
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 platform="${SRNEW_ROOT:-$(dirname -- "$checkout")}"
 revision=dc3d2ad96f1fd8f30e1d951ef7cd81fba12caaba
@@ -57,21 +67,25 @@ printf '%s\n' "$revision" > "$code/.exported_revision"
 if (( ${#executor_args[@]} )); then
     "$PYTHON" "$checkout/isaac/visual_pilot_overlay.py" "$code/RAL_Isaac/scripts"
 fi
+if (( visual_v2 )); then
+    "$PYTHON" "$checkout/isaac/visual_v2_overlay.py" "$code/RAL_Isaac/scripts"
+fi
 if (( visual_pilot )); then
     # The archived 512-world result qualifies basic control only; it does
     # not qualify this different vision-enabled URDF scene.
     proof="$checkout/isaac/reports/sr5_benchmark/run_20261211T130123_uWYvI4/worlds_512/summary.json"
-    "$PYTHON" - "$proof" "$checkout" "$rounds" <<'PY' > "$out/visual_integration_qualification.json"
+    "$PYTHON" - "$proof" "$checkout" "$rounds" "$worlds" "$visual_v2" <<'PY' > "$out/visual_integration_qualification.json"
 import hashlib,json,sys
 from pathlib import Path
 p=Path(sys.argv[1]);root=Path(sys.argv[2]);s=json.loads(p.read_text())
 assert s["status"]=="PASS" and s["worlds"]==512 and s["all_worlds_passed"]
 assert not s["rendering"] and not s["action_trace_replay"] and not s["graspnet"]
 files={k:hashlib.sha256((root/"isaac"/k).read_bytes()).hexdigest()
-       for k in ("ral_dls_motion.py","ral_native_guard.py","seed_pilot_overlay.py","visual_pilot_overlay.py")}
+       for k in ("ral_dls_motion.py","ral_native_guard.py","seed_pilot_overlay.py","visual_pilot_overlay.py",
+                 "ral_pregrasp_waypoints.py","visual_v2_overlay.py")}
 print(json.dumps(dict(scope="basic_physics_only_vision_integration_unqualified",proof=str(p),
                       proof_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),planned_rounds=int(sys.argv[3]),
-                      worlds=8,top_k=10,provider_budget=30,candidate_policy="score",source_hashes=files),indent=2))
+                      worlds=int(sys.argv[4]),visual_v2=bool(int(sys.argv[5])),top_k=10,provider_budget=30,candidate_policy="score",source_hashes=files),indent=2))
 PY
 fi
 cd "$code/RAL_Isaac"
@@ -161,12 +175,25 @@ objects=(gomp_seen_001 gomp_seen_002 gomp_seen_007 gomp_seen_049)
 # 3 geometry-guided rounds, then 3 random + 3 parent-based perturbation rounds.
 # No resume for this pilot; each invocation creates an independent new run.
 echo "Seed pilot dataset: $out"
+monitor_pid=""
+cleanup_monitor() {
+    if [[ -n "$monitor_pid" ]]; then
+        kill "$monitor_pid" 2>/dev/null || true
+        wait "$monitor_pid" 2>/dev/null || true
+        monitor_pid=""
+    fi
+}
+trap cleanup_monitor EXIT
+if (( visual_v2 )) && command -v nvidia-smi >/dev/null; then
+    nvidia-smi --query-gpu=timestamp,index,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits -lms 500 > "$out/gpu_utilization.csv" 2>"$out/gpu_monitor_error.txt" &
+    monitor_pid=$!
+fi
 set +e
 "$PYTHON" scripts/ral_isaac_state_collect.py \
   --manifest assets/gomp_manifest.json --contract assets/sr5_contract.json \
   --robot-urdf "$robot" --asset-root "$asset_root" \
   --graspnet-root "$grasp_root" --graspnet-checkpoint "$weights" --graspnet-python "$grasp_python" \
-  --objects "${objects[@]}" --num-envs 8 --rounds "$rounds" --seed 309072 \
+  --objects "${objects[@]}" --num-envs "$worlds" --rounds "$rounds" --seed 309072 \
   --seed-guided-pilot "${executor_args[@]}" --drop-mode support --reverse-per-positive 0 \
   --grasp-controller joint --robot-dynamics gomp --graspnet-collision-thresh .01 \
   --candidate-policy "$candidate_policy" --min-down 0 --top-k 10 --archive-mode labeled \
@@ -174,6 +201,7 @@ set +e
   2>&1 | tee -a "$out/run.log"
 rc=${PIPESTATUS[0]}
 set -e
+cleanup_monitor
 "$PYTHON" "$checkout/isaac/seed_pilot_audit.py" "$out" > "$run/seed_pilot_report.json"
 echo "Report: $run/seed_pilot_report.json"
 exit "$rc"
