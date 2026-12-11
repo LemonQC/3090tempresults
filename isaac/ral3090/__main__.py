@@ -32,6 +32,7 @@ def main():
     p.add_argument("--render-chunk",type=int,default=16)
     p.add_argument("--tune-render-chunk",action="store_true",help="Benchmark valid visual chunks up to --render-chunk on the same scene")
     p.add_argument("--fast-render",action="store_true",help="Qualify and use cached static visual geometry; optionally simplify only moving robot visual meshes")
+    p.add_argument("--focus-sampling",action="store_true",help="Audit sensor-only tabletop-focused point sampling")
     p.add_argument("--raster-backend",choices=("cuda","gl"),default="cuda")
     p.add_argument("--dls-mode",choices=("substep","control"),default="substep")
     p.add_argument("--closed-loop",action="store_true",help="Use new live Cartesian DLS rather than a saved action trace in gpu-audit")
@@ -138,7 +139,7 @@ def main():
         elif a.stage=="gpu-visual":
             from .gpu_visual_benchmark import run
             run(manifest,out,a.worlds,a.visual_steps,a.visual_asset,a.visual_calibration,a.visual_reference,
-                width=a.visual_width,height=a.visual_height,chunk_worlds=a.render_chunk,backend=a.raster_backend,tune_chunks=a.tune_render_chunk,fast_render=a.fast_render)
+                width=a.visual_width,height=a.visual_height,chunk_worlds=a.render_chunk,backend=a.raster_backend,tune_chunks=a.tune_render_chunk,fast_render=a.fast_render,focus_sampling=a.focus_sampling)
         elif a.stage=="gpu-qualification":
             from .gpu_qualification import run
             run(settings,manifest,a.source[0].resolve(),out)
