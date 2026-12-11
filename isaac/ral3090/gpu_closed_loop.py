@@ -1,8 +1,9 @@
 """Closed-loop 6-DoF grasp qualification on cloned native GPU SR5 scenes.
 
-Inputs are a hash-verified old successful snapshot and its recorded grasp
-pose, NOT a recorded action trace. Each world independently reads its current
-state and computes new DLS actions. No cameras, GraspNet, or training labels.
+Inputs are either a hash-verified historical positive or an explicit physical
+calibration fixture with geometry-derived candidate poses. Neither uses an
+action trace. Each world independently computes live DLS actions. No cameras,
+GraspNet, or dataset labels.
 """
 from time import perf_counter, time
 import math
@@ -16,7 +17,8 @@ from ral_native_guard import NativeGuard
 
 @torch.no_grad()
 def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
-        object_ids, reset, expected_object, expected_object_q, dt, repeats, min_success_rate=.95, setup_seconds=None):
+        object_ids, reset, expected_object, expected_object_q, dt, repeats, min_success_rate=.95, setup_seconds=None,
+        fixture=None):
     from isaaclab.utils.math import quat_from_matrix
     from srnew.planner import BASE, ObservablePlanner
 
@@ -47,11 +49,15 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     def object_pose():return obj.data.root_pose_w[order]
     if not jac().is_cuda:
         raise RuntimeError("Closed-loop Jacobian is not on CUDA")
-    initial_file=source/"episode_initial_states.npz"
-    with np.load(initial_file,allow_pickle=False) as saved:
-        initial_tcp=t(saved["tcp"][source_slot])
-    reference_pos=origin+base+initial_tcp[:3,3]
-    reference_q=quat_from_matrix(initial_tcp[:3,:3]).expand(n,-1)
+    if fixture is None:
+        initial_file=source/"episode_initial_states.npz"
+        with np.load(initial_file,allow_pickle=False) as saved:
+            initial_tcp=t(saved["tcp"][source_slot])
+        reference_pos=origin+base+initial_tcp[:3,3]
+        reference_q=quat_from_matrix(initial_tcp[:3,:3]).expand(n,-1)
+    else:
+        reference_pos=fixture["home_pose"][:,:3]
+        reference_q=qnorm(fixture["home_pose"][:,3:7])
     def refresh():
         env.sim.forward()
         env.scene.update(dt)
@@ -83,7 +89,8 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     rel=(j0-jfd).norm(dim=(1,2))/jfd.norm(dim=(1,2)).clamp_min(1e-6)
     from ral_sr5_joint_ik import JointIK
     calibration=dict(max_tcp_error_m=float(pe.max()),max_tcp_error_rad=float(ae.max()),
-                    max_jacobian_relative_error=float(rel.max()),worlds=n)
+                    max_jacobian_relative_error=float(rel.max()),worlds=n,
+                    tcp_reference_kind="frozen_previous_physical_snapshot" if fixture is None else "reset_repeatability_at_calibrated_home")
     atomic_json(out/"kinematics.json",calibration)
     if not bool(torch.isfinite(rel).all() and (rel<.15).all()):
         raise RuntimeError("Live TCP Jacobian failed finite differences")
@@ -115,13 +122,19 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     guard=NativeGuard(robot,obj,env.scene.stage,dt,ObservablePlanner().kin.joints)
     if guard.ids!=ids:raise RuntimeError("Safety slot binding changed")
     atomic_json(out/"contact_bindings.json",guard.bindings)
-    candidate=trial["candidate"]
-    goal_p=origin+base+t(candidate["target_position_m"])
-    rotation=t(candidate["target_rotation"])
-    goal_q=quat_from_matrix(rotation).expand(n,-1)
-    direction=rotation[:,2].expand(n,-1)
-    pre_p=goal_p-.10*direction
-    lift_p=goal_p.clone();lift_p[:,2]+=.10
+    if fixture is None:
+        candidate=trial["candidate"]
+        goal_p=origin+base+t(candidate["target_position_m"])
+        rotation=t(candidate["target_rotation"])
+        goal_q=quat_from_matrix(rotation).expand(n,-1)
+        direction=rotation[:,2].expand(n,-1)
+        pre_p=goal_p-.10*direction
+        lift_p=goal_p.clone();lift_p[:,2]+=.10
+    else:
+        candidate=dict(source="fixture_geometry_and_live_settled_pose",
+                       width_m=fixture["spec"]["size_m"][0],
+                       offset_above_object_center_m=fixture["spec"]["target_offset_above_center_m"],
+                       pregrasp_distance_m=.10,lift_distance_m=.10)
     reports=[]
     step_count=0
     last_target=joints().clone()
@@ -164,16 +177,42 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         step_count=0
         torch.cuda.reset_peak_memory_stats()
         torch.cuda.synchronize();started=time();start=perf_counter()
-        # Physical settling after restoring a previously witnessed snapshot.
+        # A newly released calibration fixture must physically settle. A
+        # sleeping body can report zero instantaneous contact force, so
+        # remember a support witness over the settling period, while still
+        # requiring a final stable tabletop pose. No fabricated grasp label.
         robot.set_joint_position_target(t(.04).expand(n,2),joint_ids=jaws)
-        advance(joints().clone(),max(1,round(.25/dt)))
-        x0=object_pose().clone()
+        fixed_home=joints().clone()
         expected=origin+expected_object
-        dp=(x0[:,:3]-expected).norm(dim=-1)
-        ff,support=guard.forces()
-        dr=rot_error(expected_object_q.expand(n,-1),x0[:,3:7]).norm(dim=-1)
-        speed=obj.data.root_vel_w[order]
-        initial_ok=torch.isfinite(x0).all(-1)&(dp<=.003)&(dr<=math.radians(3.))&(speed[:,:3].norm(dim=-1)<=.01)&(speed[:,3:].norm(dim=-1)<=.08)&torch.isfinite(support)&(support>.01)
+        settle_sub=max(1,round(.025/dt))
+        settle_dt=dt*settle_sub
+        required=max(1,math.ceil(.5/settle_dt))
+        streak=torch.zeros(n,dtype=torch.long,device=device)
+        support_witness=torch.zeros(n,dtype=torch.bool,device=device)
+        anchor=object_pose().clone()
+        max_settle=max(required,math.ceil(2./settle_dt))
+        for settle_tick in range(max_settle):
+            advance(fixed_home,settle_sub)
+            x0=object_pose().clone()
+            dp=(x0[:,:3]-expected).norm(dim=-1)
+            dr=rot_error(expected_object_q.expand(n,-1),x0[:,3:7]).norm(dim=-1)
+            speed=obj.data.root_vel_w[order]
+            ff,support=guard.forces()
+            support_witness |= torch.isfinite(support)&(support>.01)
+            fresh=streak==0
+            anchor=torch.where(fresh[:,None],x0,anchor)
+            stable=torch.isfinite(x0).all(-1)&torch.isfinite(speed).all(-1)&(dp<=.003)&(dr<=math.radians(3.))&(speed[:,:3].norm(dim=-1)<=.01)&(speed[:,3:].norm(dim=-1)<=.08)
+            stable &= ((x0[:,:3]-anchor[:,:3]).norm(dim=-1)<=.002)&(rot_error(anchor[:,3:7],x0[:,3:7]).norm(dim=-1)<=math.radians(2.))
+            streak=torch.where(stable,streak+1,torch.zeros_like(streak))
+            if bool(((streak>=required)&support_witness).all()):break
+        initial_ok=(streak>=required)&support_witness
+        if fixture is not None:
+            goal_p=x0[:,:3].clone()
+            goal_p[:,2]+=fixture["spec"]["target_offset_above_center_m"]
+            goal_q=fixture["grasp_q"]
+            direction=qapply(goal_q,t([0.,0.,1.]).expand(n,-1))
+            pre_p=goal_p-.10*direction
+            lift_p=goal_p.clone();lift_p[:,2]+=.10
         guard.begin()
         mark("pregrasp",rep,initial_ok)
         pre,d0=move("pregrasp",pre_p,goal_q,initial_ok)
@@ -240,7 +279,11 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
                     peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(),
                     transfer_error_m=transfer,close_wall_s=close_seconds,
                     hold_wall_s=perf_counter()-hold_start,stages=[d0,d1,d2],
-                    per_world=dict(success=cpu(valid),unsafe=cpu(unsafe),initial_support=cpu(initial_ok),
+                    per_world=dict(success=cpu(valid),unsafe=cpu(unsafe),initial_valid=cpu(initial_ok),
+                                   initial_support_witness=cpu(support_witness),
+                                   initial_position_error_m=finite_list(dp),initial_rotation_error_rad=finite_list(dr),
+                                   initial_stable_samples=cpu(streak),initial_pose_local=cpu(torch.cat((x0[:,:3]-origin,x0[:,3:7]),1)),
+                                   target_tcp_local=cpu(goal_p-origin),target_tcp_quat=cpu(goal_q),
                                    min_lift_m=finite_list(min_lift),max_slip_m=finite_list(max_slip),
                                    max_rotation_rad=finite_list(max_angle)))
         atomic_json(out/f"repeat_{rep:02d}.json",report)
@@ -249,10 +292,12 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     passed=all(r["success_rate"]>=min_success_rate and not r["unsafe_worlds"] for r in reports)
     summary=dict(status="PASS" if passed else "FAIL",protocol="sr5_closed_loop_dls_v4",
                  rendering=False,graspnet=False,action_trace_replay=False,formal_ready=False,
-                 worlds=n,repeats=repeats,source=str(source),source_slot=source_slot,scene_setup_seconds=setup_seconds,
-                 object_id=winner["object_id"],candidate_rank=trial["rank"],
+                 worlds=n,repeats=repeats,source=str(source) if source is not None else None,source_slot=source_slot,scene_setup_seconds=setup_seconds,
+                 fixture=fixture["spec"] if fixture is not None else None,
+                 input_kind="physical_calibration_fixture" if fixture is not None else "frozen_known_positive",
+                 object_id=winner["object_id"],candidate_rank=trial["rank"] if trial is not None else None,
                  candidate=candidate,minimum_success_rate=min_success_rate,
                  all_worlds_passed=all(r["physical_success"]==n for r in reports),
-                 results=reports,scope="Cloned frozen known-positive case; independent live DLS in every world; not visual dataset collection or cross-object generalization.")
+                 results=reports,scope="Physical calibration fixture with varied XY/yaw and independent live DLS; not visual dataset collection or cross-object generalization." if fixture is not None else "Cloned frozen known-positive case; independent live DLS in every world; not visual dataset collection or cross-object generalization.")
     atomic_json(out/"summary.json",summary)
     if not passed:raise RuntimeError("Closed-loop physical grasp qualification failed; inspect repeat and summary JSON")
