@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Summarize committed pilot rounds, including skipped/unstable placements."""
 import argparse
+import csv
+from datetime import datetime
+from statistics import mean, median
 from collections import Counter, defaultdict
 import json
 import math
@@ -9,6 +12,51 @@ from pathlib import Path
 
 def read(path):
     return json.loads(path.read_text())
+
+
+def performance(root,worlds,positives):
+    events=[]
+    event_file=root/'perf_events.jsonl'
+    if event_file.exists():
+        for line in event_file.read_text().splitlines():
+            try:events.append(json.loads(line))
+            except ValueError:continue
+    else:
+        # Legacy reports can still recover what remains in their run log.
+        p=root/'run.log'
+        if p.exists():
+            for line in p.read_text(errors='replace').splitlines():
+                if line.startswith('RAL_LIVE '):
+                    try:events.append(json.loads(line[len('RAL_LIVE '):]))
+                    except ValueError:continue
+    begin=[e for e in events if e.get('stage')=='sample_and_settle']
+    end=[e for e in events if e.get('stage')=='round_committed']
+    rounds=sum(float(e['seconds']) for e in end if 'seconds' in e)
+    durations=[float(e['seconds']) for e in events if e.get('stage')=='candidate_complete' and 'seconds' in e]
+    activity=[int(e['worlds']) for e in events if e.get('stage')=='candidate_restore' and 'worlds' in e]
+    infer=[float(e['inference_seconds']) for e in events if e.get('stage')=='graspnet_complete' and 'inference_seconds' in e]
+    gpu=[]
+    gpu_file=root/'gpu_utilization.csv'
+    if begin and end and gpu_file.exists():
+        lo=float(begin[0]['wall_time']);hi=float(end[-1]['wall_time'])
+        with gpu_file.open() as stream:
+            for row in csv.reader(stream):
+                try:
+                    stamp=datetime.strptime(row[0].strip(),'%Y/%m/%d %H:%M:%S.%f').timestamp()
+                    index=int(row[1]);util=float(row[2]);memory=float(row[3])
+                    if index==0 and lo<=stamp<=hi:gpu.append((util,memory))
+                except (ValueError,IndexError):continue
+    return dict(source='compact_events' if event_file.exists() else 'run_log',
+                events=len(events),committed_round_seconds=rounds,
+                candidate_batch_seconds=sum(durations),candidate_batches=len(activity),
+                mean_requested_worlds_per_candidate_batch=mean(activity) if activity else None,
+                requested_world_occupancy=mean(activity)/worlds if activity and worlds else None,
+                graspnet_recorded_seconds=sum(infer),
+                verified_positive_per_hour=3600*positives/rounds if rounds else None,
+                gpu_samples=len(gpu),gpu_util_mean_pct=mean(x[0] for x in gpu) if gpu else None,
+                gpu_util_median_pct=median(x[0] for x in gpu) if gpu else None,
+                gpu_memory_peak_mib=max((x[1] for x in gpu),default=None),
+                scope='Committed-round throughput; GPU samples are whole-device and candidate activity is requested, not verified executing worlds.')
 
 
 def main():
@@ -133,6 +181,7 @@ def main():
                planned_rounds=config.get('planned_rounds',(qualification or {}).get('planned_rounds',9)),
                committed_rounds=len(rounds),configuration=config,visual_integration_qualification=qualification,
                overall=stats(overall),incomplete_batches=incomplete,
+               performance=performance(root,config.get('worlds',0),overall.get('POSITIVE',0)),
                native_contact_bindings=read(root/'native_contact_bindings.json') if (root/'native_contact_bindings.json').exists() else None,
                support_gate=read(root/'support_gate.json') if (root/'support_gate.json').exists() else None,
                live_progress=read(root/'live_progress.json') if (root/'live_progress.json').exists() else None,
