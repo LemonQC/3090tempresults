@@ -57,7 +57,7 @@ class DepthCalibration:
 class DepthObservation:
     def __init__(self, calibration, *, width=160,height=120,num_points=512,
                  crop_min=(.15,-.35,-.03),crop_max=(.90,.35,.42),
-                 device="cpu"):
+                 device="cpu",focus_z_range_m=None,focus_fraction=.75):
         if width<1 or height<1 or num_points<1:
             raise ValueError("Invalid observation shape")
         self.calibration=calibration
@@ -73,6 +73,17 @@ class DepthObservation:
         self.hi=torch.tensor(crop_max,device=self.device,dtype=torch.float32)
         if not bool((self.hi>self.lo).all()):
             raise ValueError("Invalid fixed workspace crop")
+        # Optional sensor-only stratification. z is in the calibrated robot
+        # base frame; the plane/height bounds are fixed before an episode.
+        # Never supply target truth masks or a hidden object-dependent crop.
+        self.focus_z_range_m=None
+        self.focus_points=0
+        if focus_z_range_m is not None:
+            lo,hi=map(float,focus_z_range_m)
+            if not (math.isfinite(lo) and math.isfinite(hi) and lo<hi and 0<focus_fraction<1 and num_points>=2):
+                raise ValueError("Invalid foreground sampling region")
+            self.focus_z_range_m=(lo,hi)
+            self.focus_points=min(num_points-1,max(1,round(num_points*focus_fraction)))
 
     def metric_depth(self, depth):
         """Real driver or native simulated camera input. No resizing of K by guess."""
@@ -99,20 +110,44 @@ class DepthObservation:
         valid &= (xyz>=self.lo).all(-1)&(xyz<=self.hi).all(-1)
         return xyz,valid
 
-    def from_metric_depth(self, metric_depth, *, generator=None):
-        xyz,valid=self.dense(metric_depth)
+    def _sample_indices(self,valid,num_points,generator):
         # Uniform sampling WITH replacement over valid pixels only.
         # No epsilon mass on background, no per-world Python loop.
         cdf=valid.to(torch.int32).cumsum(1,dtype=torch.int32)
         count=cdf[:,-1].to(torch.long)
-        u=torch.rand((len(xyz),self.num_points),device=self.device,generator=generator)
+        u=torch.rand((len(valid),num_points),device=self.device,generator=generator)
         choice=(u*count.clamp_min(1)[:,None]).long()+1
-        index=torch.searchsorted(cdf.contiguous(),choice.to(torch.int32).contiguous()).clamp(max=xyz.shape[1]-1)
+        index=torch.searchsorted(cdf.contiguous(),choice.to(torch.int32).contiguous()).clamp(max=valid.shape[1]-1)
+        return index,count
+
+    def from_metric_depth(self, metric_depth, *, generator=None, diagnostic_indices=False):
+        xyz,valid=self.dense(metric_depth)
+        focus_count=None
+        if self.focus_points:
+            z=xyz[...,2]
+            lo,hi=self.focus_z_range_m
+            foreground=valid&(z>=lo)&(z<=hi)
+            # If foreground is empty, sample the measured scene instead of
+            # inventing target points. Keep a separate observed count.
+            focus_count=foreground.sum(1)
+            source=torch.where((focus_count>0)[:,None],foreground,valid)
+            focus,_=self._sample_indices(source,self.focus_points,generator)
+            context,count=self._sample_indices(valid,self.num_points-self.focus_points,generator)
+            index=torch.cat((focus,context),1)
+        else:
+            index,count=self._sample_indices(valid,self.num_points,generator)
         points=xyz.gather(1,index[...,None].expand(-1,-1,3))
         mask=(count>0)[:,None].expand(-1,self.num_points)
         points=torch.where(mask[...,None],points,torch.zeros_like(points))
-        return {"points_base_m":points,"point_valid":mask,
+        result={"points_base_m":points,"point_valid":mask,
                 "visible_pixels":count,"observation_valid":count>=16}
+        if focus_count is not None:
+            result["focus_pixels"]=focus_count
+        if diagnostic_indices:
+            # Not part of the policy input; used to audit visible-pixel
+            # coverage against the renderer's independent body-ID diagnostic.
+            result["sample_pixel_indices"]=torch.where(mask,index,torch.full_like(index,-1))
+        return result
 
     def __call__(self, depth, *, generator=None):
         return self.from_metric_depth(self.metric_depth(depth),generator=generator)
