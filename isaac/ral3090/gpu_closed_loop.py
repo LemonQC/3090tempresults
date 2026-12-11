@@ -135,6 +135,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         pre_p=goal_p-.10*direction
         lift_p=goal_p.clone();lift_p[:,2]+=.10
     else:
+        from ral_fixture_gate import fixture_position_checks
         candidate=dict(source="fixture_geometry_and_live_settled_pose",
                        width_m=fixture["spec"]["size_m"][0],
                        offset_above_object_center_m=fixture["spec"]["target_offset_above_center_m"],
@@ -223,9 +224,25 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
             drift=(x0[:,:3]-anchor[:,:3]).norm(dim=-1)
             drift_angle=rot_error(anchor[:,3:7],x0[:,3:7]).norm(dim=-1)
             finite=torch.isfinite(x0).all(-1)&torch.isfinite(speed).all(-1)&torch.isfinite(support_peak).all(-1)
-            checks=dict(finite=finite,position=dp<=.003,orientation=dr<=math.radians(3.),
+            # A newly dropped box is not a frozen replay: the real contact
+            # surface and solver equilibrium need not coincide with the
+            # ideal visual center. Preserve strict XY placement and measure
+            # the rotated box bottom independently. The existing physical
+            # collector uses a 20 mm tabletop proximity gate plus native
+            # support and settling. Do not relax frozen-state replay.
+            checks=dict(finite=finite,orientation=dr<=math.radians(3.),
                         linear_velocity=lin<=.01,angular_velocity=ang<=.08,
                         drift=drift<=.002,rotation_drift=drift_angle<=math.radians(2.))
+            xy_error=(x0[:,:2]-expected[:,:2]).norm(dim=-1)
+            z_error=x0[:,2]-expected[:,2]
+            bottom_gap=None
+            if fixture is None:
+                checks["position"]=dp<=.003
+            else:
+                xy_ok,bottom_ok,ground_ok,bottom_gap=fixture_position_checks(
+                    x0,expected,origin,t(fixture["spec"]["size_m"]),
+                    fixture["spec"]["table_top_local_m"],support_peak)
+                checks.update(position_xy=xy_ok,tabletop_bottom=bottom_ok,not_ground_supported=ground_ok)
             stable=torch.stack(list(checks.values())).all(0)
             streak=torch.where(stable,streak+1,torch.zeros_like(streak))
             if bool(((streak>=required)&support_witness).all()):break
@@ -234,7 +251,10 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
             required_stable_samples=required,initial_valid=count(initial_ok),
             checks_passed={k:count(v) for k,v in checks.items()},
             stable_window_passed=count(streak>=required),table_support_witness=count(support_witness),
-            position_error_m=finite_list(dp),orientation_error_rad=finite_list(dr),
+            position_error_m=finite_list(dp),horizontal_error_m=finite_list(xy_error),
+            signed_z_error_m=finite_list(z_error),tabletop_bottom_gap_m=finite_list(bottom_gap) if bottom_gap is not None else None,
+            position_protocol="fixture_xy_3mm_bottom_20mm_with_native_table_support" if fixture is not None else "frozen_xyz_3mm",
+            orientation_error_rad=finite_list(dr),
             linear_velocity_m_s=finite_list(lin),angular_velocity_rad_s=finite_list(ang),
             translation_drift_m=finite_list(drift),rotation_drift_rad=finite_list(drift_angle),
             stable_samples=cpu(streak),table_peak_force_n=finite_list(support_peak[:,0]),
@@ -319,7 +339,10 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
                     hold_wall_s=perf_counter()-hold_start,stages=[d0,d1,d2],
                     per_world=dict(success=cpu(valid),unsafe=cpu(unsafe),initial_valid=cpu(initial_ok),
                                    initial_support_witness=cpu(support_witness),
-                                   initial_position_error_m=finite_list(dp),initial_rotation_error_rad=finite_list(dr),
+                                   initial_position_error_m=finite_list(dp),initial_horizontal_error_m=finite_list(xy_error),
+                                   initial_signed_z_error_m=finite_list(z_error),
+                                   initial_tabletop_bottom_gap_m=finite_list(bottom_gap) if bottom_gap is not None else None,
+                                   initial_rotation_error_rad=finite_list(dr),
                                    initial_stable_samples=cpu(streak),initial_pose_local=cpu(torch.cat((x0[:,:3]-origin,x0[:,3:7]),1)),
                                    target_tcp_local=cpu(goal_p-origin),target_tcp_quat=cpu(goal_q),
                                    min_lift_m=finite_list(min_lift),max_slip_m=finite_list(max_slip),
