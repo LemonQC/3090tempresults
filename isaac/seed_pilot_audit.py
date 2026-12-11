@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Summarize committed pilot rounds, including skipped/unstable placements."""
+import argparse
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('dataset', type=Path)
+    a = p.parse_args()
+    root = a.dataset
+    sources = defaultdict(Counter)
+    objects = defaultdict(Counter)
+    pairs = defaultdict(Counter)
+    trials = Counter()
+    per_source_trials = defaultdict(Counter)
+    rounds = sorted((root / 'rounds').glob('round_*.json'))
+    details = []
+    for file in rounds:
+        rr = read(file)
+        r = rr['round']
+        candidates = list((root / 'batches').glob(f'r{r:07d}_*/sampling.json'))
+        if len(candidates) != 1:
+            raise RuntimeError(f'Expected one sampling record for committed round {r}: {candidates}')
+        sample = read(candidates[0])
+        kind = sample['actual']
+        states = {s['env']: s for s in rr['states']}
+        for env, oid, requested, accepted in zip(sample['env_ids'], sample['object_ids'], sample['requested'], sample['accepted']):
+            groups = (sources[kind], objects[oid], pairs[(oid,kind)])
+            state = states.get(env)
+            if bool(accepted) != (state is not None):
+                raise RuntimeError(f'Sample/state mismatch round={r} env={env}')
+            for group in groups:
+                group['slots'] += 1
+                group['requested'] += int(requested)
+                group['accepted'] += int(accepted)
+                group['not_requested'] += int(not requested)
+                group['not_accepted'] += int(requested and not accepted)
+                if state:
+                    group[state['label']] += 1
+                    group['unknown'] += int(state['label'] not in ('POSITIVE','HARD_BOUNDED'))
+            if state:
+                for trial in state.get('trials',[]):
+                    status = trial['status']
+                    trials[status] += 1
+                    per_source_trials[kind][status] += 1
+        details.append({'round':r,'planned':sample['planned'],'actual':kind,'requested':sum(sample['requested']), 'accepted':sum(sample['accepted'])})
+    def stats(c):
+        c = dict(c)
+        pos, hard, unk = (c.get(k,0) for k in ('POSITIVE','HARD_BOUNDED','unknown'))
+        c.update(positive=pos,hard=hard,unknown=unk)
+        c['positive_per_requested'] = pos/c['requested'] if c.get('requested') else None
+        c['positive_per_verified_label'] = pos/(pos+hard) if pos+hard else None
+        c['label_yield_per_requested'] = (pos+hard)/c['requested'] if c.get('requested') else None
+        return c
+    out = dict(protocol='ral_seed_pilot_report_v1',dataset=str(root),formal_ready=False,planned_rounds=9,committed_rounds=len(rounds),
+               fatal=read(root/'fatal.json') if (root/'fatal.json').exists() else None,
+               by_source={k:stats(v) for k,v in sources.items()},by_object={k:stats(v) for k,v in objects.items()},
+               by_object_source={f'{oid}/{kind}':stats(v) for (oid,kind),v in pairs.items()},trial_status=dict(trials),
+               trial_status_by_source={k:dict(v) for k,v in per_source_trials.items()},rounds=details,
+               notes=['not_accepted includes instability or unchanged perturbation; not a negative label',
+                      'random_pose_reset is not an executed nonprehensile action',
+                      'No PPO; sampling groups are diagnostic, not a matched causal comparison.'])
+    print(json.dumps(out,indent=2,ensure_ascii=False,allow_nan=False))
+
+
+if __name__=='__main__':
+    main()
