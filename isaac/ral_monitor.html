@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAL | Training Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1320;--panel:#152235;--border:#283a50;--text:#e8f1f9;--muted:#9aafc5;--accent:#59d8bf;--blue:#78adff;--warn:#e6b66d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1500px;margin:auto;padding:25px}
+header{display:flex;gap:18px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}h1{font-size:27px;margin:0}h2{font-size:20px;margin:25px 0 12px}h3{font-size:15px;margin:0 0 10px}p{color:var(--muted);margin:5px 0 12px}.eyebrow{font:12px ui-monospace,monospace;color:var(--accent);letter-spacing:.14em}
+.status{border:1px solid var(--border);background:var(--panel);border-radius:20px;padding:6px 12px;color:var(--muted)}.status.ok{color:var(--accent)}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}a{color:var(--blue);text-decoration:none}nav a{padding:7px 12px;border:1px solid var(--border);border-radius:7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.card{border:1px solid var(--border);border-radius:11px;background:var(--panel);padding:15px;min-width:0}.kpi{color:var(--muted);font-size:12px}.value{font-size:27px;font-weight:650;line-height:1.45;word-break:break-word;font-variant-numeric:tabular-nums}.detail{font-size:12px;color:var(--muted)}
+.bar{height:8px;background:#26374a;border-radius:10px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+canvas{width:100%;height:190px;display:block}.legend{font-size:12px;color:var(--muted);min-height:20px}.legend span{margin-right:12px}.empty{border:1px dashed var(--border);padding:18px;border-radius:10px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:7px 9px;text-align:right;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}th{color:var(--muted);position:sticky;top:0;background:var(--panel)}.scroll{max-height:330px;overflow:auto}.tag{color:var(--accent);font-size:12px}.warn{color:var(--warn)}.video-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+video{width:100%;height:auto;aspect-ratio:4/3;background:#000;border-radius:7px}footer{color:var(--muted);font-size:12px;margin-top:22px}
+@media(max-width:600px){main{padding:14px}.value{font-size:22px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">SR5 / RAL • EXPERIMENT MONITOR</div><h1>RAL 实时训练与物理恢复监控</h1><p>只读实验记录 · 独立评测录像 · 每5秒刷新</p></div><div id="connection" class="status">正在读取服务器...</div></header>
+<nav><a href="#ppo">PPO训练</a><a href="#collection">采集进度</a><a href="#pointnet">PointNet</a><a href="#videos">成功案例视频</a></nav>
+<div class="kpis" id="hardware"></div>
+<section id="ppo">
+<h2>01 / 强化学习训练（Visual PPO）</h2>
+<p id="ppoStatus">尚无新版PPO训练记录。训练指标来自实际 rollout 与优化更新。</p>
+<div id="ppoKpis" class="kpis"></div><div class="bar"><i id="ppoBar"></i></div>
+<div class="grid">
+<div class="card"><h3>平均回合奖励 / Mean episode return</h3><canvas id="reward"></canvas><div id="rewardLegend" class="legend"></div></div>
+<div class="card"><h3>真实物理抓取成功率 / Success rate (%)</h3><canvas id="success"></canvas><div id="successLegend" class="legend"></div></div>
+<div class="card"><h3>策略损失 / Policy loss</h3><canvas id="policy"></canvas><div id="policyLegend" class="legend"></div></div>
+<div class="card"><h3>价值损失 / Value loss</h3><canvas id="value"></canvas><div id="valueLegend" class="legend"></div></div>
+<div class="card"><h3>策略熵 / Entropy</h3><canvas id="entropy"></canvas><div id="entropyLegend" class="legend"></div></div>
+<div class="card"><h3>平均回合长度 / Episode steps</h3><canvas id="length"></canvas><div id="lengthLegend" class="legend"></div></div>
+<div class="card"><h3>训练吞吐 / Environment steps/s</h3><canvas id="speed"></canvas><div id="speedLegend" class="legend"></div></div>
+</div>
+<p>横坐标为实际环境交互步数。成功率仅来自物理评测分子与分母；没有评测的更新点留空。估计的可抓取概率和几何对齐不算实际成功。</p>
+</section>
+<section id="collection">
+<h2>02 / 物理经验库采集（Seen 66）</h2>
+<p id="collectionStatus"></p><div id="collectionKpis" class="kpis"></div><div class="bar"><i id="collectionBar"></i></div>
+<div class="grid"><div class="card"><h3>A / D / U 累计样本数</h3><canvas id="bank"></canvas><div id="bankLegend" class="legend"></div></div>
+<div class="card"><h3>已采集对象覆盖率</h3><div class="value" id="coverage">—</div><p id="active"></p><div class="scroll"><table><thead><tr><th>Seen物体</th><th>请求</th><th>稳定</th><th>A</th><th>D</th><th>U</th></tr></thead><tbody id="objectRows"></tbody></table></div></div></div>
+<p>A=物理抓取成功；D=固定候选预算内物理失败；U=未知。当前采集器记录的标签不等于PPO成功率，只有通过训练器复核的A/D进入监督学习。</p>
+</section>
+<section id="pointnet">
+<h2>03 / 可抓取性预测器（PointNet 监督学习）</h2>
+<p id="pointnetStatus"></p><div class="grid">
+<div class="card"><h3>训练损失 / BCE</h3><canvas id="superLoss"></canvas><div id="superLossLegend" class="legend"></div></div>
+<div class="card"><h3>验证集 AUROC / Balanced accuracy</h3><canvas id="superScore"></canvas><div id="superScoreLegend" class="legend"></div></div>
+<div class="card"><h3>验证集 Brier score</h3><canvas id="brier"></canvas><div id="brierLegend" class="legend"></div></div>
+</div><p>曲线为最新一次监督训练的epoch，不是强化学习回合。内部分离验证物体仅来自Seen集合。</p>
+</section>
+<section id="videos"><h2>04 / 连续恢复成功录像</h2><p id="videoStatus">仅显示经过物理验证且完整的 D→A 录像。</p><div id="videoGrid" class="grid video-grid"></div></section>
+<footer>原始实测数据，不绘制占位训练曲线。GPU为整卡采样；记录更新时间不代表进程一定存活。</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const palette=["#59d8bf","#78adff","#e6b66d","#f58f9d"];
+const val=x=>typeof x==="number"&&Number.isFinite(x);
+const fmt=(x,d=0)=>val(x)?x.toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d}):"—";
+const esc=x=>String(x??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+function kpis(id,items){$(id).innerHTML=items.map(([name,value,detail])=>"<div class='card'><div class='kpi'>"+esc(name)+"</div><div class='value'>"+esc(value)+"</div><div class='detail'>"+esc(detail??"")+"</div></div>").join("");}
+function bar(id,n,d){$(id).style.width=(val(n)&&val(d)&&d>0?Math.min(100,Math.max(0,100*n/d)):0)+"%";}
+function chart(id,rows,xkey,series,options={}){
+ const cv=$(id),ctx=cv.getContext("2d"),w=Math.max(160,cv.clientWidth),h=190,dpr=Math.min(devicePixelRatio||1,2);
+ cv.width=w*dpr;cv.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ const all=rows.filter(r=>val(r[xkey])&&series.some(s=>val(r[s[0]])));
+ const legend=$(id+"Legend");
+ legend.innerHTML=series.map((s,i)=>"<span style='color:"+palette[i%palette.length]+"'>● "+esc(s[1])+"</span>").join("");
+ ctx.font="11px system-ui";ctx.fillStyle="#9aafc5";
+ if(!all.length){ctx.textAlign="center";ctx.fillText("暂无实测记录",w/2,h/2);return;}
+ let xs=all.map(r=>r[xkey]),ys=all.flatMap(r=>series.map(s=>r[s[0]]).filter(val));
+ let xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=options.min??Math.min(...ys),ymax=options.max??Math.max(...ys);
+ if(xmax===xmin){xmin-=.5;xmax+=.5;}
+ if(ymax===ymin){let pad=Math.abs(ymin)*.1||1;ymin-=pad;ymax+=pad;}
+ const L=53,R=w-12,T=12,B=h-27;
+ const xp=x=>L+(R-L)*(x-xmin)/(xmax-xmin),yp=y=>B-(B-T)*(y-ymin)/(ymax-ymin);
+ ctx.textAlign="right";ctx.textBaseline="middle";
+ for(let i=0;i<=4;i++){let y=ymin+(ymax-ymin)*i/4,py=yp(y);ctx.strokeStyle="#2a3c50";ctx.beginPath();ctx.moveTo(L,py);ctx.lineTo(R,py);ctx.stroke();ctx.fillStyle="#9aafc5";ctx.fillText(fmt(y,Math.abs(ymax-ymin)<10?2:0),L-6,py);}
+ ctx.textAlign="center";ctx.textBaseline="top";
+ for(let i=0;i<=3;i++){let x=xmin+(xmax-xmin)*i/3;ctx.fillText(fmt(x,0),xp(x),B+7);}
+ ctx.save();ctx.beginPath();ctx.rect(L,T,R-L,B-T);ctx.clip();
+ for(let j=0;j<series.length;j++){const key=series[j][0];ctx.strokeStyle=palette[j%palette.length];ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();let started=false;
+ for(const r of rows){if(!val(r[xkey])||!val(r[key])){if(!options.connectGaps)started=false;continue;}const x=xp(r[xkey]),y=yp(r[key]);if(started)ctx.lineTo(x,y);else{ctx.moveTo(x,y);started=true;}}
+ ctx.stroke();for(const r of all){if(val(r[key])){ctx.beginPath();ctx.arc(xp(r[xkey]),yp(r[key]),2.4,0,Math.PI*2);ctx.fill();}}}
+ ctx.restore();
+}
+let videoKey="";
+function render(d){
+ const c=d.collection||{},p=d.ppo||{},l=c.learner||{},g=d.gpu||{},q=p.progress||{},counts=c.counts||{},h=p.history||[],last=h.at(-1)||{};
+ $("connection").textContent="已连接 · "+new Date(d.unix_s*1000).toLocaleTimeString();$("connection").className="status ok";
+ kpis("hardware",[["GPU利用率",val(g.util_pct)?fmt(g.util_pct)+"%":"—","整卡当前采样"],["显存",val(g.memory_mib)?fmt(g.memory_mib/1024,1)+" / "+fmt(g.total_mib/1024,1)+" GiB":"—","当前使用 / 总量"],["GPU温度",val(g.temperature_c)?fmt(g.temperature_c)+" °C":"—"],["磁盘可用",fmt(d.disk_free_gib,1)+" GiB"]]);
+ $("ppoStatus").textContent=p.status==="NOT_STARTED"?"新版视觉PPO尚未开始；当前采集和PointNet监督学习不是PPO。":"记录阶段："+p.status+" · "+(p.run||"")+" · 最近记录："+fmt(p.last_update_age_s,0)+" 秒前";
+ kpis("ppoKpis",[["PPO更新",q.completed_updates==null?"—":fmt(q.completed_updates)+" / "+fmt(q.planned_updates)],["累计环境步数",fmt(q.environment_steps)],["最近平均回合奖励",fmt(last.mean_episode_return,3)],["最近物理成功率",val(last.physical_success_rate)?fmt(last.physical_success_rate,2)+"%":"—",val(last.physical_tasks)?fmt(last.physical_successes)+" / "+fmt(last.physical_tasks)+" 次物理评测":"未评测"]]);bar("ppoBar",q.completed_updates,q.planned_updates);
+ chart("reward",h,"environment_steps",[["mean_episode_return","Return"]]);
+ chart("success",h,"environment_steps",[["physical_success_rate","End-to-end SR"],["recovery_success_rate","D→A SR"]],{min:0,max:100,connectGaps:true});
+ chart("policy",h,"environment_steps",[["policy_loss","Policy loss"]]);chart("value",h,"environment_steps",[["value_loss","Value loss"]]);chart("entropy",h,"environment_steps",[["entropy","Entropy"]]);chart("length",h,"environment_steps",[["mean_episode_length_steps","Episode steps"]]);chart("speed",h,"environment_steps",[["environment_steps_s","Steps/s"]]);
+ $("collectionStatus").textContent=c.status==="NO_CAMPAIGN"?"还没有本地Seen采集任务。":(c.run||"")+" · 记录状态："+c.status+" · 最近采集阶段："+(c.stage||"—")+" · 最近记录："+fmt(c.last_update_age_s)+" 秒前"+(c.error?" · 错误："+c.error:"");
+ kpis("collectionKpis",[["完成 / 计划组数",fmt(c.groups_done)+" / "+fmt(c.groups_total),"含质量门控结束的组"],["已提交轮次",fmt(c.committed_rounds)],["已落稳记录",fmt(counts.states),"仅统计已提交轮次"],["A 成功",fmt(counts.A)],["D 有界失败",fmt(counts.D)],["U 未知",fmt(counts.U)]]);bar("collectionBar",c.groups_done,c.groups_total);
+ $("coverage").textContent=fmt(c.covered_objects)+" / 66";
+ $("active").textContent="当前组："+(c.active_job?.objects?.join(", ")||"—")+" · 当前轮："+fmt(c.current_round)+" · 当前组候选尝试："+fmt(c.candidate_attempts)+(counts.sampling_missing?" · 部分采样账本缺失":"");
+ $("objectRows").innerHTML=(c.objects||[]).map(o=>"<tr>"+[o.object_id,o.requested,o.accepted,o.A,o.D,o.U].map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("");
+ chart("bank",c.history||[],"round",[["A","A · 成功"],["D","D · 有界失败"],["U","U · 未知"]],{min:0});
+ const live=l.live||{},lh=live.status==="TRAINING"&&Array.isArray(live.history)?live.history:(l.history||[]);
+ const tc=l.class_counts?.train||{},vc=l.class_counts?.validation||{};
+ $("pointnetStatus").textContent=(live.status==="TRAINING"?"训练中："+fmt(live.epoch)+" / "+fmt(live.epochs)+" epoch":l.status||"NOT_STARTED")+" · 训练A/D："+fmt(tc["1"])+" / "+fmt(tc["0"])+" · 验证A/D："+fmt(vc["1"])+" / "+fmt(vc["0"])+(l.qualified_for_ppo?"":" · 尚未取得PPO使用资格");
+ chart("superLoss",lh,"epoch",[["loss","BCE"]],{min:0});chart("superScore",lh,"epoch",[["auroc","AUROC"],["balanced_accuracy","Balanced accuracy"]],{min:0,max:1});chart("brier",lh,"epoch",[["brier","Brier"]],{min:0});
+ const vs=d.videos||[],key=vs.map(x=>x.case).join("|");
+ $("videoStatus").textContent="已验证录像："+vs.length+" / 5 · 固定外部RGB，640×480，20 FPS。";
+ if(key!==videoKey||!$("videoGrid").children.length){videoKey=key;const grid=$("videoGrid");grid.replaceChildren();
+ if(!vs.length){const e=document.createElement("div");e.className="empty";e.textContent="暂无符合条件的连续D→A成功录像。";grid.append(e);}
+ for(const v of vs){const article=document.createElement("article");article.className="card";const title=document.createElement("h3");title.textContent=v.object_id+" · "+v.split;article.append(title);const video=document.createElement("video");video.controls=true;video.preload="metadata";video.playsInline=true;video.width=640;video.height=480;video.src=v.video;article.append(video);const note=document.createElement("p");note.textContent=v.method+" · "+fmt(v.duration_s,2)+" s · 抬升 "+fmt(v.min_lift_m*100,2)+" cm · 保持 "+fmt(v.hold_seconds,2)+" s";article.append(note);const a=document.createElement("a");a.href=v.evidence;a.textContent="物理验证证据 JSON";article.append(a);grid.append(article);}}
+}
+let lastData=null;
+async function refresh(){try{const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);lastData=await r.json();render(lastData);}catch(e){$("connection").textContent="读取失败 · "+e.message;$("connection").className="status warn";}finally{setTimeout(refresh,5000);}}
+let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(lastData)render(lastData);},150);});refresh();
+</script>
+</body></html>
