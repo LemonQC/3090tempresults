@@ -73,7 +73,7 @@ def move_pose(*, name, goal_p, goal_q, active, read_pose, read_joints,
               read_jacobian, limits, advance, physics_dt, clearance=None,
               unsafe=None, precheck=None, linear_speed=.16, angular_speed=1.0,
               control_period=.025, max_motion_s=7., settle_s=2.,
-              position_tol=.006, rotation_tol=.05):
+              position_tol=.006, rotation_tol=.05, progress=None):
     """Execute Cartesian waypoint following, tracking with live joint readback.
 
     advance(target_joints, physics_substeps) must run actual simulation.
@@ -107,6 +107,8 @@ def move_pose(*, name, goal_p, goal_q, active, read_pose, read_joints,
     max_track=torch.zeros(n,device=device,dtype=dtype)
     streak=torch.zeros(n,device=device,dtype=torch.long)
     steps=0
+    if progress is not None:
+        progress("motion_loop_begin",control_budget=budget,admitted=int(live.sum()))
     for k in range(budget):
         p,q=read_pose(); joints=read_joints()
         if unsafe is not None:
@@ -121,7 +123,11 @@ def move_pose(*, name, goal_p, goal_q, active, read_pose, read_joints,
         ref_p,ref_q=interpolate(p0,q0,goal_p,goal_q,f)
         ep,er=ref_p-p,rot_error(ref_q,q)
         max_track=torch.where(live,torch.maximum(max_track,ep.norm(dim=-1)),max_track)
+        if progress is not None and k==0:
+            progress("first_live_dls_begin",control_step=1)
         dq,ok=dls_step(read_jacobian(),ep,er,max_joint_step=min(.045,1.5*dt))
+        if progress is not None and k==0:
+            progress("first_live_dls_end",control_step=1)
         bad |= live&~ok
         live &= ok
         proposed=joints+dq
@@ -143,6 +149,9 @@ def move_pose(*, name, goal_p, goal_q, active, read_pose, read_joints,
         ae=rot_error(goal_q,q).norm(dim=-1)
         at_goal=live&(f>=1)&(pe<position_tol)&(ae<rotation_tol)
         streak=torch.where(at_goal,streak+1,torch.zeros_like(streak))
+        if progress is not None and (k+1)%8==0:
+            progress("motion_progress",control_step=k+1,control_budget=budget,
+                     active=int(live.sum()),reached=int((streak>=4).sum()))
         # Avoid a host sync at every physics tick.
         if (k+1)%4==0 and bool((~live|(streak>=4)).all()):
             break
