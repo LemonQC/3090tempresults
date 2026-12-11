@@ -14,7 +14,7 @@ def slot(path):
 
 
 class NativeGuard:
-    def __init__(self, robot, obj, stage, dt, joint_rows):
+    def __init__(self, robot, obj, stage, dt, joint_rows, table_body_paths=None):
         from isaacsim.core.simulation_manager import SimulationManager
         from pxr import Usd, UsdPhysics
         self.device=robot.device
@@ -66,14 +66,30 @@ class NativeGuard:
             tables[e]=sorted(set(colliders))+ground
             if not tables[e]:
                 raise RuntimeError("No table/support collider in "+prefix)
+        # The historical 3090 GPU audit verified /Table/Thor_table using the
+        # native rigid-body view. Prefer that authoritative body binding when
+        # it is available rather than discovering collision shape paths.
+        if table_body_paths is not None:
+            physical={slot(p):str(p) for p in table_body_paths}
+            if set(physical)!=set(ids) or len(table_body_paths)!=self.n:
+                raise RuntimeError("Physical table view does not cover each environment")
+            tables={e:[physical[e],*ground] for e in ids}
         self.tables=tables
-        def pair(sensors,filters):
-            view=root.create_rigid_contact_view(sensors,filters)
+        def pair(sensors,filters,patterns=None):
+            view=root.create_rigid_contact_view(*patterns) if patterns is not None else root.create_rigid_contact_view(sensors,filters)
             seen=list(map(str,view.sensor_paths))
             if set(seen)!=set(sensors) or len(seen)!=len(sensors) or view.filter_count!=len(filters[0]):
                 raise RuntimeError("Contact view binding mismatch: "+str(sensors[:1]))
             order=torch.as_tensor([seen.index(p) for p in sensors],device=self.device)
             return view,order
+        # Use the previously validated broadcast wildcard filter API for the
+        # standard legacy scene. Exact per-body lists remain necessary for
+        # the full robot safety monitor and nonstandard scene layouts.
+        prefix="/World/envs/env_*"
+        def canonical(paths,suffix):
+            return all(re.fullmatch(r"/World/envs/env_\d+"+re.escape(suffix),p) for p in paths)
+        target_paths=[targets[e] for e in ids]
+        legacy=canonical(target_paths,"/Object") and canonical([tables[e][0] for e in ids],"/Table/Thor_table") and all(tables[e][1:]==ground for e in ids)
         self.grip=[]
         for side in ("left","right"):
             sensors=[]
@@ -82,8 +98,11 @@ class NativeGuard:
                 if len(found)!=1:
                     raise RuntimeError("Cannot bind calibrated jaw "+side)
                 sensors.append(found[0])
-            self.grip.append(pair(sensors,[[targets[e]] for e in ids]))
-        self.support=pair([targets[e] for e in ids],[tables[e] for e in ids])
+            suffix="/Robot/ral_"+side+"_finger"
+            patterns=(prefix+suffix,[prefix+"/Object"]) if legacy and canonical(sensors,suffix) else None
+            self.grip.append(pair(sensors,[[targets[e]] for e in ids],patterns))
+        support_patterns=(prefix+"/Object",[prefix+"/Table/Thor_table",*ground]) if legacy else None
+        self.support=pair(target_paths,[tables[e] for e in ids],support_patterns)
         bodies=[];filters=[];disallowed=[]
         for e in ids:
             for p in links[e]:
@@ -108,7 +127,10 @@ class NativeGuard:
         self.active=False
         self.nlinks=len(bodies)//self.n
         self.bindings=dict(worlds=self.n,table_filter_example=tables[ids[0]],robot_links_per_world=self.nlinks,
-                           contact_capacity=self.capacity,scope="native contacts; fixed/adjacent self-pairs excluded; no geometric collision-free guarantee")
+                           contact_capacity=self.capacity,support_binding="legacy_wildcard" if legacy else "exact_per_body",
+                           table_source="native_rigid_body_view" if table_body_paths is not None else "USD_collision_ancestors",
+                           support_sensor_example=str(self.support[0].sensor_paths[0]),
+                           scope="native contacts; fixed/adjacent self-pairs excluded; no geometric collision-free guarantee")
 
     def begin(self):
         self.unsafe.zero_();self.overflow.zero_();self.active=True
@@ -126,11 +148,20 @@ class NativeGuard:
     def faults(self):
         return self.unsafe | self.overflow
 
+    def _force_norms(self,pair):
+        view,order=pair
+        return view.get_contact_force_matrix(dt=self.dt)[order].norm(dim=-1)
+
+    def support_forces(self):
+        # Keep the table and ground separate. Ground support alone never
+        # qualifies a tabletop fixture, and neither is ignored during hold.
+        return self._force_norms(self.support)
+
+    def support_net_force(self):
+        view,order=self.support
+        return view.get_net_contact_forces(dt=self.dt)[order].norm(dim=-1)
+
     def forces(self):
-        def read(pair):
-            view,order=pair
-            m=view.get_contact_force_matrix(dt=self.dt)[order].norm(dim=-1)
-            return m
-        g=torch.stack([read(p)[:,0] for p in self.grip],dim=1)
-        support=read(self.support).amax(dim=1)
+        g=torch.stack([self._force_norms(p)[:,0] for p in self.grip],dim=1)
+        support=self.support_forces().amax(dim=1)
         return g,support
