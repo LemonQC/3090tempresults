@@ -7,9 +7,12 @@ preflight_only=0
 executor_args=()
 visual_pilot=0
 visual_v2=0
+visual_v3=0
 worlds=8
 rounds=9
+requested_rounds=""
 candidate_policy=vertical
+min_down=0
 for arg in "$@"; do
     case "$arg" in
         --install-deps) install_deps=1 ;;
@@ -17,13 +20,22 @@ for arg in "$@"; do
         --dls-v4) executor_args=(--ral-dls-v4) ;;
         --visual-pilot) visual_pilot=1; executor_args=(--ral-dls-v4); rounds=5; candidate_policy=score ;;
         --visual-pilot-v2) visual_pilot=1; visual_v2=1; rounds=5; candidate_policy=score ;;
+        --visual-pilot-v3) visual_pilot=1; visual_v2=1; visual_v3=1; rounds=5; candidate_policy=vertical; min_down=.25 ;;
+        --rounds=*) requested_rounds="${arg#*=}" ;;
         --worlds=*) worlds="${arg#*=}" ;;
-        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot | --visual-pilot-v2 [--worlds=8|16]]"; exit 2 ;;
+        *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot | --visual-pilot-v2 [--worlds=8|16] | --visual-pilot-v3 [--worlds=8|16] [--rounds=5..120]]"; exit 2 ;;
     esac
 done
+if [[ -n "$requested_rounds" ]]; then
+    (( visual_v3 )) || { echo '--rounds requires --visual-pilot-v3'; exit 2; }
+    [[ "$requested_rounds" =~ ^[0-9]{1,3}$ ]] || { echo 'Invalid rounds'; exit 2; }
+    rounds=$((10#$requested_rounds))
+    (( rounds>=5 && rounds<=120 )) || { echo 'V3 rounds must be 5..120'; exit 2; }
+fi
 if (( visual_v2 )); then
     [[ "$worlds" == 8 || "$worlds" == 16 ]] || { echo 'v2 permits 8 or 16 worlds only'; exit 2; }
     executor_args=(--ral-dls-v4 --ral-visual-v2)
+    if (( visual_v3 )); then executor_args+=(--ral-visual-v3); fi
 elif [[ "$worlds" != 8 ]]; then
     echo '16-world diagnostic requires --visual-pilot-v2'; exit 2
 fi
@@ -70,11 +82,14 @@ fi
 if (( visual_v2 )); then
     "$PYTHON" "$checkout/isaac/visual_v2_overlay.py" "$code/RAL_Isaac/scripts"
 fi
+if (( visual_v3 )); then
+    "$PYTHON" "$checkout/isaac/visual_v3_overlay.py" "$code/RAL_Isaac/scripts"
+fi
 if (( visual_pilot )); then
     # The archived 512-world result qualifies basic control only; it does
     # not qualify this different vision-enabled URDF scene.
     proof="$checkout/isaac/reports/sr5_benchmark/run_20261211T130123_uWYvI4/worlds_512/summary.json"
-    "$PYTHON" - "$proof" "$checkout" "$rounds" "$worlds" "$visual_v2" <<'PY' > "$out/visual_integration_qualification.json"
+    "$PYTHON" - "$proof" "$checkout" "$rounds" "$worlds" "$visual_v2" "$visual_v3" "$candidate_policy" "$min_down" <<'PY' > "$out/visual_integration_qualification.json"
 import hashlib,json,sys
 from pathlib import Path
 p=Path(sys.argv[1]);root=Path(sys.argv[2]);s=json.loads(p.read_text())
@@ -82,10 +97,11 @@ assert s["status"]=="PASS" and s["worlds"]==512 and s["all_worlds_passed"]
 assert not s["rendering"] and not s["action_trace_replay"] and not s["graspnet"]
 files={k:hashlib.sha256((root/"isaac"/k).read_bytes()).hexdigest()
        for k in ("ral_dls_motion.py","ral_native_guard.py","seed_pilot_overlay.py","visual_pilot_overlay.py",
-                 "ral_pregrasp_waypoints.py","visual_v2_overlay.py")}
+                 "ral_pregrasp_waypoints.py","visual_v2_overlay.py","visual_v3_overlay.py")}
 print(json.dumps(dict(scope="basic_physics_only_vision_integration_unqualified",proof=str(p),
                       proof_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),planned_rounds=int(sys.argv[3]),
-                      worlds=int(sys.argv[4]),visual_v2=bool(int(sys.argv[5])),top_k=10,provider_budget=30,candidate_policy="score",source_hashes=files),indent=2))
+                      worlds=int(sys.argv[4]),visual_v2=bool(int(sys.argv[5])),visual_v3=bool(int(sys.argv[6])),
+                      top_k=10,provider_budget=30,candidate_policy=sys.argv[7],min_down=float(sys.argv[8]),source_hashes=files),indent=2))
 PY
 fi
 cd "$code/RAL_Isaac"
@@ -196,7 +212,7 @@ set +e
   --objects "${objects[@]}" --num-envs "$worlds" --rounds "$rounds" --seed 309072 \
   --seed-guided-pilot "${executor_args[@]}" --drop-mode support --reverse-per-positive 0 \
   --grasp-controller joint --robot-dynamics gomp --graspnet-collision-thresh .01 \
-  --candidate-policy "$candidate_policy" --min-down 0 --top-k 10 --archive-mode labeled \
+  --candidate-policy "$candidate_policy" --min-down "$min_down" --top-k 10 --archive-mode labeled \
   --width 640 --height 480 --headless --enable_cameras --device cuda:0 --out "$out" --exit-on-complete \
   2>&1 | tee -a "$out/run.log"
 rc=${PIPESTATUS[0]}
