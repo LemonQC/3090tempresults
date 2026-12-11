@@ -1,0 +1,53 @@
+{
+  "status": "COLLECTION_COMPLETE",
+  "rounds_completed": 5,
+  "random_drop_attempts": 8,
+  "stable_random_states": 8,
+  "states": 29,
+  "positive": 3,
+  "hard": 0,
+  "unknown": 26,
+  "transitions": 2,
+  "paired_hard": 0,
+  "random_reset_paired_hard": 0,
+  "stable_seed_states": 19,
+  "seed_search_attempts": 24,
+  "object_counts": {
+    "gomp_seen_001": {
+      "positive": 0,
+      "hard": 0,
+      "unknown": 7,
+      "unique_positive_bins": 0,
+      "unique_hard_bins": 0,
+      "reverse": 0
+    },
+    "gomp_seen_002": {
+      "positive": 0,
+      "hard": 0,
+      "unknown": 7,
+      "unique_positive_bins": 0,
+      "unique_hard_bins": 0,
+      "reverse": 0
+    },
+    "gomp_seen_007": {
+      "positive": 3,
+      "hard": 0,
+      "unknown": 7,
+      "unique_positive_bins": 3,
+      "unique_hard_bins": 0,
+      "reverse": 0
+    },
+    "gomp_seen_049": {
+      "positive": 0,
+      "hard": 0,
+      "unknown": 5,
+      "unique_positive_bins": 0,
+      "unique_hard_bins": 0,
+      "reverse": 0
+    }
+  },
+  "pose_bin_note": "approximate 2cm XYZ and quaternion-component bins; not symmetry-aware",
+  "formal_ready": false,
+  "physics_world_steps_this_process": 180976,
+  "candidate_attempts_this_process": 75
+}

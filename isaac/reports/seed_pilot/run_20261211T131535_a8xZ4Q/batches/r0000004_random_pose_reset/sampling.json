@@ -1,0 +1,54 @@
+{
+  "planned": "random_pose_reset",
+  "actual": "random_pose_reset",
+  "requested": [
+    false,
+    false,
+    true,
+    false,
+    false,
+    false,
+    true,
+    false
+  ],
+  "accepted": [
+    false,
+    false,
+    true,
+    false,
+    false,
+    false,
+    true,
+    false
+  ],
+  "env_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "object_ids": [
+    "gomp_seen_001",
+    "gomp_seen_002",
+    "gomp_seen_007",
+    "gomp_seen_049",
+    "gomp_seen_001",
+    "gomp_seen_002",
+    "gomp_seen_007",
+    "gomp_seen_049"
+  ],
+  "parent_ids": [
+    null,
+    null,
+    "gomp_seen_007:run_20261211T131535_a8xZ4Q:dataset:309072:r0000000_seed_pose:env_000006",
+    null,
+    null,
+    null,
+    "gomp_seen_007:run_20261211T131535_a8xZ4Q:dataset:309072:r0000000_seed_pose:env_000006",
+    null
+  ]
+}
