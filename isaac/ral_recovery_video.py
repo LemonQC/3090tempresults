@@ -194,6 +194,8 @@ class RecoveryVideoRecorder:
         self.hold_frames = 0
         self.closed = False
         self.continuity_id = uuid.uuid4().hex
+        self.grasp_start_job_id = None
+        self.grasp_start_step = None
         self.scratch = Path(tempfile.mkdtemp(prefix=".recording_", dir=self.gallery))
         self.path = self.scratch / "recovery.mp4"
         self.writer = None
@@ -208,6 +210,40 @@ class RecoveryVideoRecorder:
 
     def due(self, physics_step):
         return int(physics_step) == self.next_step
+
+    def bind_grasp_start(self, final_job, live_snapshot, *, physics_step, reset_generation):
+        """Bind the actual pregrasp state before executing the first candidate."""
+        if self.closed or self.grasp_start_job_id is not None:
+            raise RuntimeError("Grasp start already bound or recorder closed")
+        if int(reset_generation) != self.reset_generation or self.phase_index != 1:
+            raise ValueError("Expected uninterrupted manipulation before grasp")
+        if (final_job["asset_id"],final_job["asset_sha256"],final_job["scene_contract_sha256"]) != (
+                self.initial_job["asset_id"],self.initial_job["asset_sha256"],self.initial_job["scene_contract_sha256"]):
+            raise ValueError("Grasp scene changed")
+        if canonical_hash(live_snapshot) != final_job["snapshot_sha256"]:
+            raise ValueError("Grasp job does not describe the live endpoint")
+        self.grasp_start_job_id = final_job["job_id"]
+        self.grasp_start_step = int(physics_step)
+
+    def capture_native_rgb(self, sim, camera, slot, *, physics_step, reset_generation, phase):
+        """Read a selected native Isaac Lab RGB camera only when a frame is due.
+
+        Call once per physical substep; render only in the independent video
+        evaluation scene. Never activate the camera in the training scene.
+        """
+        if int(reset_generation) != self.reset_generation:
+            self.discard()
+            raise RuntimeError("Physical state reset during recorded recovery")
+        if int(physics_step) < self.next_step:
+            return False
+        if not self.due(physics_step):
+            self.discard()
+            raise RuntimeError("Missed scheduled native RGB frame")
+        sim.render()
+        camera.update(0., force_recompute=True)
+        rgb = camera.data.output["rgb"][int(slot), :, :, :3].detach().cpu().numpy()
+        self.capture(rgb, physics_step=physics_step, reset_generation=reset_generation, phase=phase)
+        return True
 
     def capture(self, rgb, *, physics_step, reset_generation, phase):
         if self.closed:
@@ -224,6 +260,9 @@ class RecoveryVideoRecorder:
         except ValueError:
             self.discard()
             raise
+        if index >= 2 and (self.grasp_start_job_id is None or step < self.grasp_start_step):
+            self.discard()
+            raise RuntimeError("Grasp frames have no bound live endpoint")
         if index < self.phase_index or index > self.phase_index + 1:
             self.discard()
             raise RuntimeError("Video phases are not consecutive")
@@ -267,6 +306,8 @@ class RecoveryVideoRecorder:
             if (final_job["asset_id"],final_job["asset_sha256"],final_job["scene_contract_sha256"]) != (
                     self.initial_job["asset_id"],self.initial_job["asset_sha256"],self.initial_job["scene_contract_sha256"]):
                 raise ValueError("Physical scene identity changed")
+            if final_job["job_id"] != self.grasp_start_job_id:
+                raise ValueError("Final evidence does not match the recorded live grasp start")
             if result_label(final_job,final_report)!="A":
                 raise ValueError("No verified final physical grasp")
             cont=final_report.get("execution_continuity",{})
@@ -303,10 +344,10 @@ class RecoveryVideoRecorder:
                     raise RuntimeError("Encoded video resolution or rate mismatch")
                 if reader.count_frames()!=self.frame_count:
                     raise RuntimeError("Encoded frame count mismatch")
-            # Prefer one representative per object. Keep the first valid
-            # example for each object; stop after five distinct objects.
+            # Keep different verified starting states, up to five clips.
+            # Distinct objects are preferred by the evaluation scheduler.
             cases=_eligible_metadata(self.gallery)
-            if len(cases)>=MAX_VIDEOS or any(d["object_id"]==self.identity.object_id for _,d in cases):
+            if len(cases)>=MAX_VIDEOS or any(d["initial_job_id"]==self.initial_job["job_id"] for _,d in cases):
                 self.discard()
                 return None
             evidence=dict(protocol=PROTOCOL,status="VERIFIED_CONTINUOUS_D_TO_A",
@@ -318,6 +359,7 @@ class RecoveryVideoRecorder:
                 initial_state_label="D",final_state_label="A",start_replay_match=self.start_match,
                 live_start_snapshot_sha256=self.live_snapshot_sha256,
                 initial_job_id=self.initial_job["job_id"],final_job_id=final_job["job_id"],
+                grasp_start_step=self.grasp_start_step,initial_physics_step=self.initial_step,
                 scene_contract_sha256=final_job["scene_contract_sha256"],
                 execution_continuity=cont,winning_grasp_evidence=win["evidence"],
                 video_sha256=_sha(self.path),
