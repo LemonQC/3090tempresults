@@ -91,15 +91,22 @@ for n in "${worlds[@]}"; do
     set -e
     cleanup
     python3 "$checkout/isaac/sr5_benchmark_report.py" "$run" > "$run/benchmark_summary.json"
-    if (( rc != 0 )); then
-        echo "Qualification failed at $n worlds (exit $rc). Larger scales were NOT run."
-        echo "Inspect $run/benchmark_summary.json and $run/worlds_${n}.log"
-        exit "$rc"
-    fi
-    python3 - "$out/summary.json" <<'PY'
+    # Some Kit shutdown paths return 0 despite a Python qualification
+    # failure. Require the explicit on-disk verdict as well as process status.
+    if (( rc != 0 )) || ! python3 - "$out/summary.json" <<'PY'
 import json,sys
-s=json.load(open(sys.argv[1]))
-assert s["status"]=="PASS" and not s["action_trace_replay"], s
+try:
+    with open(sys.argv[1]) as f:
+        s=json.load(f)
+    ok=s.get("status")=="PASS" and not s.get("action_trace_replay",True)
+except (OSError,ValueError):
+    ok=False
+sys.exit(0 if ok else 1)
 PY
+    then
+        echo "Qualification failed at $n worlds (process exit $rc). Larger scales were NOT run."
+        echo "Inspect $out/settling_*.json, $run/benchmark_summary.json and $run/worlds_${n}.log"
+        exit 1
+    fi
 done
 echo "Scale ladder completed. See $run/benchmark_summary.json"
