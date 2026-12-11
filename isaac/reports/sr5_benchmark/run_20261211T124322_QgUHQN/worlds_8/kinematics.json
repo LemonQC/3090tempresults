@@ -1,0 +1,20 @@
+{
+  "max_tcp_error_m": 0.0,
+  "max_tcp_error_rad": 5.603297171003716e-19,
+  "max_jacobian_relative_error": 0.00013234255311544985,
+  "worlds": 8,
+  "tcp_reference_kind": "reset_repeatability_at_calibrated_home",
+  "fk_checks": [
+    {
+      "max_position_error_m": 5.472094562719576e-05,
+      "max_rotation_error_rad": 2.2870492102811113e-05,
+      "max_jacobian_relative_error": 0.00012875480751972646
+    },
+    {
+      "max_position_error_m": 6.45624750177376e-05,
+      "max_rotation_error_rad": 2.39947548834607e-05,
+      "max_jacobian_relative_error": 0.0001259327691514045
+    }
+  ],
+  "unreachable_rejected": 8
+}

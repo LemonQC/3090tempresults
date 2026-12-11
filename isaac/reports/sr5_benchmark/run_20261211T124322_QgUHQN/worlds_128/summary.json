@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "protocol": "sr5_closed_loop_dls_v4",
+  "rendering": false,
+  "graspnet": false,
+  "action_trace_replay": false,
+  "formal_ready": false,
+  "worlds": 128,
+  "repeats": 2,
+  "source": null,
+  "source_slot": null,
+  "scene_setup_seconds": 10.32385710789822,
+  "fixture": {
+    "object_id": "ral_calibration_box_040_040_060",
+    "size_m": [
+      0.04,
+      0.04,
+      0.06
+    ],
+    "mass_kg": 0.08,
+    "friction": {
+      "static": 0.8,
+      "dynamic": 0.6
+    },
+    "release_height_m": 0.006,
+    "table_top_local_m": 2.682213062765726e-10,
+    "table_bounds_local": [
+      [
+        -0.18532848358154297,
+        -0.38599395751953125,
+        -0.7950000166893005
+      ],
+      [
+        0.7250003814697266,
+        0.3818702697753906,
+        2.682213062765726e-10
+      ]
+    ],
+    "target_offset_above_center_m": 0.008,
+    "xy_offsets_m": [
+      -0.02,
+      0.0,
+      0.02
+    ],
+    "object_yaw_offsets_deg": [
+      -10,
+      0,
+      10
+    ],
+    "grasp_orientation": "calibrated downward home TCP",
+    "input_kind": "procedural_physical_fixture_not_preverified",
+    "scope": "calibration only; not GOMP dataset labels or learned grasp proposal"
+  },
+  "input_kind": "physical_calibration_fixture",
+  "object_id": "ral_calibration_box_040_040_060",
+  "candidate_rank": null,
+  "candidate": {
+    "source": "fixture_geometry_and_live_settled_pose",
+    "width_m": 0.04,
+    "offset_above_object_center_m": 0.008,
+    "pregrasp_distance_m": 0.1,
+    "lift_distance_m": 0.1
+  },
+  "minimum_success_rate": 1.0,
+  "all_worlds_passed": true,
+  "results": [
+    {
+      "repeat": 0,
+      "worlds": 128,
+      "initial_valid": 128,
+      "settling_checks": {
+        "finite": 128,
+        "orientation": 128,
+        "linear_velocity": 128,
+        "angular_velocity": 128,
+        "drift": 128,
+        "rotation_drift": 128,
+        "position_xy": 128,
+        "tabletop_bottom": 128,
+        "not_ground_supported": 128
+      },
+      "stable_window_passed": 128,
+      "table_support_witness": 128,
+      "pregrasp": 128,
+      "approach": 128,
+      "approach_displaced": 0,
+      "bilateral_closed": 128,
+      "lifted": 128,
+      "physical_success": 128,
+      "success_rate": 1.0,
+      "unsafe_worlds": 0,
+      "support_contact_during_hold": 0,
+      "world_physics_steps": 390144,
+      "seconds": 37.381334180012345,
+      "started_unix_s": 1796993235.385653,
+      "finished_unix_s": 1796993272.766991,
+      "world_physics_steps_s": 10436.866649040272,
+      "verified_grasps_s": 3.4241688481103254,
+      "peak_torch_allocated_bytes": 15724544,
+      "transfer_error_m": 0.0,
+      "close_wall_s": 11.350657186936587,
+      "hold_wall_s": 7.538018174935132
+    },
+    {
+      "repeat": 1,
+      "worlds": 128,
+      "initial_valid": 128,
+      "settling_checks": {
+        "finite": 128,
+        "orientation": 128,
+        "linear_velocity": 128,
+        "angular_velocity": 128,
+        "drift": 128,
+        "rotation_drift": 128,
+        "position_xy": 128,
+        "tabletop_bottom": 128,
+        "not_ground_supported": 128
+      },
+      "stable_window_passed": 128,
+      "table_support_witness": 128,
+      "pregrasp": 128,
+      "approach": 128,
+      "approach_displaced": 0,
+      "bilateral_closed": 128,
+      "lifted": 128,
+      "physical_success": 128,
+      "success_rate": 1.0,
+      "unsafe_worlds": 0,
+      "support_contact_during_hold": 0,
+      "world_physics_steps": 390144,
+      "seconds": 37.57920325407758,
+      "started_unix_s": 1796993272.7919338,
+      "finished_unix_s": 1796993310.3711407,
+      "world_physics_steps_s": 10381.912499905566,
+      "verified_grasps_s": 3.4061392716225614,
+      "peak_torch_allocated_bytes": 15742976,
+      "transfer_error_m": 0.0,
+      "close_wall_s": 12.398732763947919,
+      "hold_wall_s": 7.401986962882802
+    }
+  ],
+  "scope": "Physical calibration fixture with varied XY/yaw and independent live DLS; not visual dataset collection or cross-object generalization."
+}

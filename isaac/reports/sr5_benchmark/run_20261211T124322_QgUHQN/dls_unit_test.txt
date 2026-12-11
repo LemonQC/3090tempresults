@@ -1,0 +1,7 @@
+PASS CPU DLS logic n=1 active_success=1 blocked=0 unsafe=0
+PASS CPU DLS logic n=8 active_success=6 blocked=1 unsafe=1
+PASS CPU DLS logic n=32 active_success=26 blocked=3 unsafe=3
+PASS CPU DLS logic n=128 active_success=106 blocked=12 unsafe=10
+PASS CPU DLS logic n=512 active_success=429 blocked=47 unsafe=36
+PASS CPU fixture XY, rotated bottom, ground rejection n=512; native support and stability checked separately
+CPU_DLS_UNIT_TESTS_PASS; not physical SR5 validation

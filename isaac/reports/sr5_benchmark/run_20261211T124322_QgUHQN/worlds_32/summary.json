@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "protocol": "sr5_closed_loop_dls_v4",
+  "rendering": false,
+  "graspnet": false,
+  "action_trace_replay": false,
+  "formal_ready": false,
+  "worlds": 32,
+  "repeats": 2,
+  "source": null,
+  "source_slot": null,
+  "scene_setup_seconds": 4.662775941891596,
+  "fixture": {
+    "object_id": "ral_calibration_box_040_040_060",
+    "size_m": [
+      0.04,
+      0.04,
+      0.06
+    ],
+    "mass_kg": 0.08,
+    "friction": {
+      "static": 0.8,
+      "dynamic": 0.6
+    },
+    "release_height_m": 0.006,
+    "table_top_local_m": 2.682213062765726e-10,
+    "table_bounds_local": [
+      [
+        -0.18532896041870117,
+        -0.38599395751953125,
+        -0.7950000166893005
+      ],
+      [
+        0.7250003814697266,
+        0.3818697929382324,
+        2.682213062765726e-10
+      ]
+    ],
+    "target_offset_above_center_m": 0.008,
+    "xy_offsets_m": [
+      -0.02,
+      0.0,
+      0.02
+    ],
+    "object_yaw_offsets_deg": [
+      -10,
+      0,
+      10
+    ],
+    "grasp_orientation": "calibrated downward home TCP",
+    "input_kind": "procedural_physical_fixture_not_preverified",
+    "scope": "calibration only; not GOMP dataset labels or learned grasp proposal"
+  },
+  "input_kind": "physical_calibration_fixture",
+  "object_id": "ral_calibration_box_040_040_060",
+  "candidate_rank": null,
+  "candidate": {
+    "source": "fixture_geometry_and_live_settled_pose",
+    "width_m": 0.04,
+    "offset_above_object_center_m": 0.008,
+    "pregrasp_distance_m": 0.1,
+    "lift_distance_m": 0.1
+  },
+  "minimum_success_rate": 1.0,
+  "all_worlds_passed": true,
+  "results": [
+    {
+      "repeat": 0,
+      "worlds": 32,
+      "initial_valid": 32,
+      "settling_checks": {
+        "finite": 32,
+        "orientation": 32,
+        "linear_velocity": 32,
+        "angular_velocity": 32,
+        "drift": 32,
+        "rotation_drift": 32,
+        "position_xy": 32,
+        "tabletop_bottom": 32,
+        "not_ground_supported": 32
+      },
+      "stable_window_passed": 32,
+      "table_support_witness": 32,
+      "pregrasp": 32,
+      "approach": 32,
+      "approach_displaced": 0,
+      "bilateral_closed": 32,
+      "lifted": 32,
+      "physical_success": 32,
+      "success_rate": 1.0,
+      "unsafe_worlds": 0,
+      "support_contact_during_hold": 0,
+      "world_physics_steps": 97536,
+      "seconds": 37.118396932957694,
+      "started_unix_s": 1796993128.4902308,
+      "finished_unix_s": 1796993165.6086302,
+      "world_physics_steps_s": 2627.6996869279415,
+      "verified_grasps_s": 0.8621061964986685,
+      "peak_torch_allocated_bytes": 10372608,
+      "transfer_error_m": 0.0,
+      "close_wall_s": 12.193892813986167,
+      "hold_wall_s": 6.969990903045982
+    },
+    {
+      "repeat": 1,
+      "worlds": 32,
+      "initial_valid": 32,
+      "settling_checks": {
+        "finite": 32,
+        "orientation": 32,
+        "linear_velocity": 32,
+        "angular_velocity": 32,
+        "drift": 32,
+        "rotation_drift": 32,
+        "position_xy": 32,
+        "tabletop_bottom": 32,
+        "not_ground_supported": 32
+      },
+      "stable_window_passed": 32,
+      "table_support_witness": 32,
+      "pregrasp": 32,
+      "approach": 32,
+      "approach_displaced": 0,
+      "bilateral_closed": 32,
+      "lifted": 32,
+      "physical_success": 32,
+      "success_rate": 1.0,
+      "unsafe_worlds": 0,
+      "support_contact_during_hold": 0,
+      "world_physics_steps": 97536,
+      "seconds": 36.374439880950376,
+      "started_unix_s": 1796993165.6214476,
+      "finished_unix_s": 1796993201.9958906,
+      "world_physics_steps_s": 2681.4433519588156,
+      "verified_grasps_s": 0.8797386325324198,
+      "peak_torch_allocated_bytes": 10381824,
+      "transfer_error_m": 0.0,
+      "close_wall_s": 11.88907547085546,
+      "hold_wall_s": 6.972664302913472
+    }
+  ],
+  "scope": "Physical calibration fixture with varied XY/yaw and independent live DLS; not visual dataset collection or cross-object generalization."
+}

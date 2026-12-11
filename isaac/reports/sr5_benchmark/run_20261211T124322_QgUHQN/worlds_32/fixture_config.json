@@ -1,0 +1,41 @@
+{
+  "object_id": "ral_calibration_box_040_040_060",
+  "size_m": [
+    0.04,
+    0.04,
+    0.06
+  ],
+  "mass_kg": 0.08,
+  "friction": {
+    "static": 0.8,
+    "dynamic": 0.6
+  },
+  "release_height_m": 0.006,
+  "table_top_local_m": 2.682213062765726e-10,
+  "table_bounds_local": [
+    [
+      -0.18532896041870117,
+      -0.38599395751953125,
+      -0.7950000166893005
+    ],
+    [
+      0.7250003814697266,
+      0.3818697929382324,
+      2.682213062765726e-10
+    ]
+  ],
+  "target_offset_above_center_m": 0.008,
+  "xy_offsets_m": [
+    -0.02,
+    0.0,
+    0.02
+  ],
+  "object_yaw_offsets_deg": [
+    -10,
+    0,
+    10
+  ],
+  "grasp_orientation": "calibrated downward home TCP",
+  "input_kind": "procedural_physical_fixture_not_preverified",
+  "scope": "calibration only; not GOMP dataset labels or learned grasp proposal"
+}

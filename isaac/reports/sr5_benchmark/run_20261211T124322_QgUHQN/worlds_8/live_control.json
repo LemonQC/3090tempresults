@@ -1,0 +1,7 @@
+{
+  "phase": "hold",
+  "repeat": 1,
+  "worlds": 8,
+  "active": 8,
+  "world_physics_steps": 20544
+}

@@ -1,0 +1,7 @@
+{
+  "phase": "pregrasp",
+  "repeat": 0,
+  "worlds": 512,
+  "active": 512,
+  "world_physics_steps": 135168
+}

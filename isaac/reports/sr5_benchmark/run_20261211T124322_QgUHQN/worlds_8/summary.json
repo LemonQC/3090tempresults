@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "protocol": "sr5_closed_loop_dls_v4",
+  "rendering": false,
+  "graspnet": false,
+  "action_trace_replay": false,
+  "formal_ready": false,
+  "worlds": 8,
+  "repeats": 2,
+  "source": null,
+  "source_slot": null,
+  "scene_setup_seconds": 3.1876584379933774,
+  "fixture": {
+    "object_id": "ral_calibration_box_040_040_060",
+    "size_m": [
+      0.04,
+      0.04,
+      0.06
+    ],
+    "mass_kg": 0.08,
+    "friction": {
+      "static": 0.8,
+      "dynamic": 0.6
+    },
+    "release_height_m": 0.006,
+    "table_top_local_m": 2.682213062765726e-10,
+    "table_bounds_local": [
+      [
+        -0.18532872200012207,
+        -0.38599371910095215,
+        -0.7950000166893005
+      ],
+      [
+        0.7249999046325684,
+        0.381869912147522,
+        2.682213062765726e-10
+      ]
+    ],
+    "target_offset_above_center_m": 0.008,
+    "xy_offsets_m": [
+      -0.02,
+      0.0,
+      0.02
+    ],
+    "object_yaw_offsets_deg": [
+      -10,
+      0,
+      10
+    ],
+    "grasp_orientation": "calibrated downward home TCP",
+    "input_kind": "procedural_physical_fixture_not_preverified",
+    "scope": "calibration only; not GOMP dataset labels or learned grasp proposal"
+  },
+  "input_kind": "physical_calibration_fixture",
+  "object_id": "ral_calibration_box_040_040_060",
+  "candidate_rank": null,
+  "candidate": {
+    "source": "fixture_geometry_and_live_settled_pose",
+    "width_m": 0.04,
+    "offset_above_object_center_m": 0.008,
+    "pregrasp_distance_m": 0.1,
+    "lift_distance_m": 0.1
+  },
+  "minimum_success_rate": 1.0,
+  "all_worlds_passed": true,
+  "results": [
+    {
+      "repeat": 0,
+      "worlds": 8,
+      "initial_valid": 8,
+      "settling_checks": {
+        "finite": 8,
+        "orientation": 8,
+        "linear_velocity": 8,
+        "angular_velocity": 8,
+        "drift": 8,
+        "rotation_drift": 8,
+        "position_xy": 8,
+        "tabletop_bottom": 8,
+        "not_ground_supported": 8
+      },
+      "stable_window_passed": 8,
+      "table_support_witness": 8,
+      "pregrasp": 8,
+      "approach": 8,
+      "approach_displaced": 0,
+      "bilateral_closed": 8,
+      "lifted": 8,
+      "physical_success": 8,
+      "success_rate": 1.0,
+      "unsafe_worlds": 0,
+      "support_contact_during_hold": 0,
+      "world_physics_steps": 24384,
+      "seconds": 35.28040201799013,
+      "started_unix_s": 1796993030.9758036,
+      "finished_unix_s": 1796993066.2562091,
+      "world_physics_steps_s": 691.1485869000628,
+      "verified_grasps_s": 0.22675478572836705,
+      "peak_torch_allocated_bytes": 9067520,
+      "transfer_error_m": 0.0,
+      "close_wall_s": 11.790809869999066,
+      "hold_wall_s": 6.611822169972584
+    },
+    {
+      "repeat": 1,
+      "worlds": 8,
+      "initial_valid": 8,
+      "settling_checks": {
+        "finite": 8,
+        "orientation": 8,
+        "linear_velocity": 8,
+        "angular_velocity": 8,
+        "drift": 8,
+        "rotation_drift": 8,
+        "position_xy": 8,
+        "tabletop_bottom": 8,
+        "not_ground_supported": 8
+      },
+      "stable_window_passed": 8,
+      "table_support_witness": 8,
+      "pregrasp": 8,
+      "approach": 8,
+      "approach_displaced": 0,
+      "bilateral_closed": 8,
+      "lifted": 8,
+      "physical_success": 8,
+      "success_rate": 1.0,
+      "unsafe_worlds": 0,
+      "support_contact_during_hold": 0,
+      "world_physics_steps": 24384,
+      "seconds": 34.76993356202729,
+      "started_unix_s": 1796993066.2686625,
+      "finished_unix_s": 1796993101.0385993,
+      "world_physics_steps_s": 701.2955591790401,
+      "verified_grasps_s": 0.23008384487501313,
+      "peak_torch_allocated_bytes": 9075712,
+      "transfer_error_m": 0.0,
+      "close_wall_s": 11.454891993897036,
+      "hold_wall_s": 6.278441051952541
+    }
+  ],
+  "scope": "Physical calibration fixture with varied XY/yaw and independent live DLS; not visual dataset collection or cross-object generalization."
+}
