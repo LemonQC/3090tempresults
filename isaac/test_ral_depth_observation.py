@@ -32,7 +32,25 @@ def cpu_tests():
     assert reduced.metric_depth(raw).shape==(3,1,2)
     bad=torch.tensor([[[float("nan"),float("inf"),-1.,0.],[4.,.001,0.,0.]]])
     assert int(obs.from_metric_depth(bad)["visible_pixels"][0])==0
-    print("PASS CPU real millimetres / sim metres parity, optical XYZ, empty mask, calibrated resizing",flush=True)
+    # Actor preprocessing is shared with deployment; no privileged object
+    # pose is present. Reject sparse frames despite sampling with replacement.
+    from ral_policy_observation import ExternalDepthActorAdapter,MotionContract
+    adapter=ExternalDepthActorAdapter(obs)
+    q=torch.zeros((3,6))
+    actor=adapter(raw,q,q,q)
+    assert actor["proprioception"].shape==(3,18)
+    assert not bool(actor["policy_input_valid"].any())
+    rich=torch.full((1,8,8),1000,dtype=torch.int32)
+    c2=DepthCalibration(8,8,8.,8.,4.,4.,T,depth_unit_m=.001)
+    o2=DepthObservation(c2,width=8,height=8,num_points=512,
+                        crop_min=(-2.,-2.,-2.),crop_max=(2.,2.,3.))
+    q2=torch.zeros((1,6))
+    actor=ExternalDepthActorAdapter(o2)(rich,q2,q2,q2)
+    assert bool(actor["policy_input_valid"][0])
+    decoded=MotionContract().decode(torch.ones((1,6)))
+    assert abs(float(decoded[:,:3].norm())-.01)<1e-6
+    assert abs(float(decoded[:,3:].norm())-.03)<1e-6
+    print("PASS CPU real millimetres / sim metres parity, optical XYZ, empty mask, calibrated resizing, actor sensor contract and motion cap",flush=True)
 
 
 def cuda_tests(backend):
