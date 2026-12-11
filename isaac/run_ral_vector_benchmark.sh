@@ -11,6 +11,7 @@ backend=cuda
 asset=gomp_seen_007
 reference_only=0
 tune_chunks=0
+fast_render=0
 calibration=""
 for arg in "$@"; do
     case "$arg" in
@@ -21,8 +22,9 @@ for arg in "$@"; do
         --asset=*) asset="${arg#*=}" ;;
         --reference-only) reference_only=1 ;;
         --tune-chunks) tune_chunks=1 ;;
+        --fast-render) fast_render=1 ;;
         --calibration=*) calibration="${arg#*=}" ;;
-        *) echo "Usage: bash isaac/run_ral_vector_benchmark.sh [--reference-only] [--worlds=128,512,1024,2048] [--steps=40] [--chunk=16..256] [--tune-chunks] [--calibration=/path/to/depth_calibration.json] [--backend=cuda|gl] [--asset=gomp_seen_007]"; exit 2 ;;
+        *) echo "Usage: bash isaac/run_ral_vector_benchmark.sh [--reference-only] [--worlds=128,512,1024,2048] [--steps=40] [--chunk=16..256] [--tune-chunks] [--fast-render] [--calibration=/path/to/depth_calibration.json] [--backend=cuda|gl] [--asset=gomp_seen_007]"; exit 2 ;;
     esac
 done
 [[ "$worlds" =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ && "$steps" =~ ^[1-9][0-9]*$ && "$chunk" =~ ^[1-9][0-9]*$ ]] || exit 2
@@ -36,7 +38,9 @@ if [[ -n "$calibration" ]]; then
     [[ -f "$calibration" ]] || { echo "Missing calibration: $calibration"; exit 2; }
 fi
 tuning_args=()
+render_args=()
 if (( tune_chunks )); then tuning_args=(--tune-render-chunk); fi
+if (( fast_render )); then render_args=(--fast-render); fi
 root="$checkout/unified_4090/vector_benchmark"
 mkdir -p "$root"
 run="$(mktemp -d "$root/run_$(date -u +%Y%m%dT%H%M%S)_XXXXXX")"
@@ -68,7 +72,7 @@ qualify() {
         monitor_pid=$!
     fi
     set +e
-    bash "$checkout/isaac/run_3090.sh" gpu-visual --worlds "$n" --visual-steps "$steps" --visual-asset "$asset" --render-chunk "$chunk" --raster-backend "$backend" --out "$out" "$@" 2>&1 | tee "$run/${name}.log"
+    bash "$checkout/isaac/run_3090.sh" gpu-visual --worlds "$n" --visual-steps "$steps" --visual-asset "$asset" --render-chunk "$chunk" --raster-backend "$backend" --out "$out" "${render_args[@]}" "$@" 2>&1 | tee "$run/${name}.log"
     rc=${PIPESTATUS[0]}
     set -e
     cleanup
