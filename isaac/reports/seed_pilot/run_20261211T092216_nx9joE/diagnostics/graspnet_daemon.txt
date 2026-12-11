@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/unified_4090/seed_pilot/run_20261211T092216_nx9joE/code/RAL_Isaac/scripts/ral_isaac_graspnet_daemon.py", line 101, in <module>
+    if __name__=="__main__":main()
+  File "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/unified_4090/seed_pilot/run_20261211T092216_nx9joE/code/RAL_Isaac/scripts/ral_isaac_graspnet_daemon.py", line 68, in main
+    provider=GraspNetProvider(a)
+  File "/data/GOMP_Reproduction/SRNew/RAL_Isaac_3090_pilot/unified_4090/seed_pilot/run_20261211T092216_nx9joE/code/RAL_Isaac/scripts/ral_isaac_graspnet_worker.py", line 22, in __init__
+    from graspnetAPI import GraspGroup
+ModuleNotFoundError: No module named 'graspnetAPI'
