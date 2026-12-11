@@ -52,7 +52,7 @@ cd "$code/RAL_Isaac"
 "$PYTHON" -m compileall -q scripts/
 # The shared worker deliberately clears PYTHONPATH. Explicit dependency roots
 # are passed through a separate variable and appended to its own sys.path.
-deps="${RAL_GRASPNET_DEPS_DIR:-$checkout/unified_4090/graspnet_deps}"
+deps="${RAL_GRASPNET_DEPS_DIR:-$checkout/unified_4090/graspnet_deps_v3}"
 extras="${RAL_GRASPNET_EXTRA_PATHS:-}"
 for d in "$stack/third_party/graspnetAPI" "$stack/third_party/graspnet-api" "$ROOT/research/graspnetAPI" "$ROOT/third_party/graspnetAPI" "$deps"; do
     if [[ -d "$d" ]]; then extras="${extras:+$extras:}$d"; fi
@@ -80,7 +80,7 @@ preflight_failed() {
 }
 if ! preflight; then
     if [[ "$install_deps" != 1 ]]; then
-        echo 'If the failure is missing graspnetAPI/grasp_nms/Open3D dependencies, rerun with --install-deps (isolated target).'
+        echo 'If native NMS or Open3D is missing, rerun with --install-deps (isolated target).'
         preflight_failed
     fi
     if ! grep -q 'ModuleNotFoundError' "$out/graspnet_preflight.log"; then
@@ -94,15 +94,35 @@ if ! preflight; then
     mkdir -p "$(dirname "$deps")"
     stage="$(mktemp -d "$(dirname "$deps")/.graspnet_install_XXXXXX")"
     constraints="$run/graspnet_constraints.txt"
-    # Keep the existing CUDA environment's numerical ABI; install only into a
-    # separate directory, never run pip against the original site-packages.
+    # Do not install graspnetAPI: PyPI 1.2.11 pins NumPy 1.20.3, whereas
+    # this verified CUDA environment uses NumPy 1.26.4. Its inference-facing
+    # container is replaced by our adapter; native NMS and baseline collision
+    # filtering are still mandatory.
     run_grasp_python -c 'from importlib.metadata import version; print("\n".join(p+"=="+version(p) for p in ("numpy","scipy","torch")))' > "$constraints"
-    if ! run_grasp_python -m pip install --disable-pip-version-check --target "$stage" --constraint "$constraints" 'graspnetAPI==1.2.11' 'grasp-nms==1.0.2' 2>&1 | tee "$out/graspnet_install.log" | tee -a "$out/run.log"; then
-        echo "Isolated install failed; staging left at $stage for diagnosis."
-        preflight_failed
+    saved_extras="$RAL_GRASPNET_EXTRA_PATHS"
+    export RAL_GRASPNET_EXTRA_PATHS="${saved_extras:+$saved_extras:}$stage"
+    module_check() {
+        run_grasp_python -c 'import importlib,os,sys; sys.path.extend(p for p in os.environ.get("RAL_GRASPNET_EXTRA_PATHS","").split(os.pathsep) if p); m=importlib.import_module(sys.argv[1]); print(m.__file__)' "$1"
+    }
+    if ! module_check grasp_nms; then
+        # Compile the official extension without resolving the obsolete full API.
+        # PIP_CONSTRAINT also constrains NumPy in older pip build isolation.
+        if ! PIP_CONSTRAINT="$constraints" PIP_BUILD_CONSTRAINT="$constraints" run_grasp_python -m pip install --disable-pip-version-check --no-deps --target "$stage" --constraint "$constraints" 'grasp-nms==1.0.2' 2>&1 | tee -a "$out/graspnet_install.log" | tee -a "$out/run.log"; then
+            echo "Native NMS install failed; staging left at $stage."
+            preflight_failed
+        fi
     fi
+    if ! module_check open3d; then
+        # Only install Open3D if the existing runtime cannot import it.
+        if ! run_grasp_python -m pip install --disable-pip-version-check --target "$stage" --constraint "$constraints" 'open3d==0.19.0' 2>&1 | tee -a "$out/graspnet_install.log" | tee -a "$out/run.log"; then
+            echo "Open3D install failed; staging left at $stage."
+            preflight_failed
+        fi
+    fi
+    # Test the staging directory before publishing the dependency set.
+    preflight || preflight_failed
     mv "$stage" "$deps"
-    export RAL_GRASPNET_EXTRA_PATHS="${RAL_GRASPNET_EXTRA_PATHS:+$RAL_GRASPNET_EXTRA_PATHS:}$deps"
+    export RAL_GRASPNET_EXTRA_PATHS="${saved_extras:+$saved_extras:}$deps"
     preflight || preflight_failed
 fi
 if [[ "$preflight_only" == 1 ]]; then
