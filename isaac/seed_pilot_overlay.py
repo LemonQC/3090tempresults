@@ -26,7 +26,7 @@ def main():
     c = replace_once(c, '    if a.robot_dynamics=="gomp" and (a.grasp_controller!="joint"',
         '    if a.seed_guided_pilot and (not joint_collection_pilot or a.resume or a.rounds<4):\n        raise ValueError("Seed-guided pilot requires fresh bounded offline joint/GOMP labeled collection, >=4 rounds")\n    if a.robot_dynamics=="gomp" and (a.grasp_controller!="joint"', 'pilot guard')
     b = replace_once(b, '    cf=a.out/"collection_config.json"',
-        '    if a.seed_guided_pilot:\n        config["sampling_pilot"]="seed3_then_alternate_random_and_positive_pose_reset_v2_live_wrist"\n    cf=a.out/"collection_config.json"', 'configuration')
+        '    if a.seed_guided_pilot:\n        config["sampling_pilot"]="seed3_then_alternate_random_and_positive_pose_reset_v3_native_nms"\n    cf=a.out/"collection_config.json"', 'configuration')
     b = replace_once(b, '            progress("random_release_and_settle")',
         '            progress("sample_and_settle" if a.seed_guided_pilot else "random_release_and_settle")', 'progress')
     old = '''            valid,settle_report=drop(rng,r,requested)
@@ -104,10 +104,17 @@ def main():
     b = replace_once(b, "            if a.first_positive and any(b[\"label\"]==\"POSITIVE\" for b in states):", "            if a.seed_guided_pilot:\n                # Abort after two observed batches with no eligible wrist\n                # input; do not spend the remaining budget on broken cameras.\n                observed_rounds=[]\n                for ff in sorted(done_dir.glob(\"round_*.json\"),reverse=True):\n                    rr=read(ff)\n                    ss=rr[\"states\"]\n                    if ss:\n                        observed_rounds.append(ss)\n                    if len(observed_rounds)>=2:break\n                if len(observed_rounds)==2 and all(all(s[\"label\"]==\"UNKNOWN_OBSERVATION\" for s in ss) for ss in observed_rounds):\n                    report=aggregate();report[\"status\"]=\"CAMERA_GATE_FAILED\"\n                    write(a.out/\"summary.json\",report)\n                    write(a.out/\"camera_gate.json\",dict(status=\"FAILED\",reason=\"Two observed batches with zero eligible wrist inputs\",round=r))\n                    return 2\n            if a.first_positive and any(b[\"label\"]==\"POSITIVE\" for b in states):", "fail fast after committed rounds")
     worker = a.scripts / 'ral_isaac_graspnet_worker.py'
     w = replace_once(worker.read_text(), "        from graspnet import GraspNet,pred_decode", "        # Explicit extra dependency roots, after the existing CUDA runtime.\n        # The collector intentionally clears PYTHONPATH for its worker.\n        import os\n        for extra in os.environ.get(\"RAL_GRASPNET_EXTRA_PATHS\",\"\").split(os.pathsep):\n            if extra and Path(extra).is_dir():\n                sys.path.append(str(Path(extra).resolve()))\n        from graspnet import GraspNet,pred_decode", 'isolated GraspNet dependency roots')
-    for path, content in ((collect, c), (bank, b), (worker, w)):
+    w = replace_once(w, "        from graspnetAPI import GraspGroup", "        from ral_grasp_group import GraspGroup", 'use minimal native-NMS adapter')
+    w = replace_once(w, 'postprocess="width_filter_nms_collision_sort")',
+        'postprocess="width_filter_nms_collision_sort",grasp_group_backend="ral_adapter_official_grasp_nms_1.0.2")', 'postprocessing provenance')
+    adapter = a.scripts / 'ral_grasp_group.py'
+    adapter_source = Path(__file__).with_name('ral_grasp_group.py').read_text()
+    for path, content in ((collect, c), (bank, b), (worker, w), (adapter, adapter_source)):
         ast.parse(content, filename=str(path))
     collect.write_text(c)
     bank.write_text(b)
+    worker.write_text(w)
+    adapter.write_text(adapter_source)
     print('Seed-guided pilot overlay applied; Python syntax validated.')
 
 
