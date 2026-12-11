@@ -143,14 +143,37 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     reports=[]
     step_count=0
     last_target=joints().clone()
+    phase_state={"phase":"initialization","repeat":-1,"active":n}
+    last_heartbeat=0.
+    first_advance=True
+
+    def heartbeat(substage,force=True,**extra):
+        nonlocal last_heartbeat
+        now=perf_counter()
+        if not force and now-last_heartbeat<2.:
+            return
+        payload=dict(phase_state,substage=substage,worlds=n,
+                     world_physics_steps=step_count*n,updated_unix_s=time())
+        payload.update(extra)
+        atomic_json(out/"live_control.json",payload)
+        print("RAL_CONTROL_HEARTBEAT",json.dumps(payload,allow_nan=False),flush=True)
+        last_heartbeat=now
+
     def advance(target,steps,settle_force_peak=None):
-        nonlocal step_count,last_target
+        nonlocal step_count,last_target,first_advance
         last_target=target
         robot.set_joint_position_target(target,joint_ids=arm_ids)
         env.scene.write_data_to_sim()
-        for _ in range(steps):
+        if first_advance:
+            heartbeat("first_physics_step_begin")
+        for j in range(steps):
             env.sim.step(render=False)
+            step_count+=1
+            if first_advance and j==0:
+                heartbeat("first_contact_capture_begin")
             guard.capture()
+            if first_advance and j==0:
+                heartbeat("first_contact_capture_end")
             if settle_force_peak is not None:
                 # Record contact at every physics tick (a sleeping object can
                 # have zero force at the slower control sampling interval).
@@ -159,13 +182,20 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
                     raise RuntimeError("Support filter dimensions changed")
                 settle_force_peak.copy_(torch.maximum(settle_force_peak,ff))
         env.scene.update(dt*steps)
-        step_count+=steps
+        heartbeat("physics_advance_end",force=first_advance)
+        first_advance=False
     def precheck(p0,q0,p1,q1,mask):
         qprev=joints().clone()
         ok=mask.clone();knots=[]
         for frac in (.25,.5,.75,1.):
             p,q=interpolate(p0,q0,p1,q1,torch.full((n,),frac,device=device))
-            sol,solved,pe,ae,it=kin.solve(p-origin,q,qprev,ok)
+            heartbeat("path_ik_knot_begin",fraction=frac,ik_active=count(ok))
+            start_ik=perf_counter()
+            def ik_progress(stage,**details):
+                heartbeat(stage,fraction=frac,**details)
+            sol,solved,pe,ae,it=kin.solve(p-origin,q,qprev,ok,progress=ik_progress)
+            heartbeat("path_ik_knot_end",fraction=frac,solved=count(solved),
+                      iterations=it,ik_wall_s=perf_counter()-start_ik)
             ok &= solved
             qprev=torch.where(ok[:,None],sol,qprev)
             knots.append(dict(fraction=frac,passed=count(ok),position_error_max_m=float(pe.max()),
@@ -176,12 +206,15 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         start=perf_counter()
         mask,diag=move_pose(name=name,goal_p=p,goal_q=q,active=active,
             read_pose=pose,read_joints=joints,read_jacobian=jac,limits=lim,
-            advance=advance,physics_dt=dt,unsafe=guard.faults,precheck=precheck)
+            advance=advance,physics_dt=dt,unsafe=guard.faults,precheck=precheck,
+            progress=lambda stage,**details:heartbeat(stage,**details))
         diag["wall_seconds"]=perf_counter()-start
         return mask,diag
     def mark(stage,rep,active):
-        atomic_json(out/"live_control.json",{"phase":stage,"repeat":rep,"worlds":n,
-                    "active":count(active),"world_physics_steps":step_count*n})
+        nonlocal first_advance
+        phase_state.update(phase=stage,repeat=rep,active=count(active))
+        first_advance=True
+        heartbeat("phase_begin")
         print("RAL_CLOSED_LOOP",stage,"repeat",rep,"active",count(active),"worlds",n,flush=True)
     for rep in range(repeats):
         guard.end()
