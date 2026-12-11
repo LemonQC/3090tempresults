@@ -1,0 +1,315 @@
+{
+  "profile": "tabletop_focus_v1",
+  "status": "PASS",
+  "focus_z_range_m": [
+    0.006000031330994688,
+    0.3000000313309947
+  ],
+  "focus_points": 384,
+  "context_points": 128,
+  "eligible_frames": 32,
+  "unique_object_pixel_improvement": 7.788844621513944,
+  "uniform_unique_object_pixels_mean": 7.84375,
+  "focus_unique_object_pixels_mean": 61.09375,
+  "min_focus_unique_object_pixels": 50,
+  "frames": [
+    {
+      "configuration": 0,
+      "visible_object_pixels": [
+        72,
+        80,
+        81,
+        64,
+        72,
+        72,
+        64,
+        74
+      ],
+      "all_visible_pixels": [
+        4729,
+        4729,
+        4729,
+        4729,
+        4729,
+        4729,
+        4729,
+        4729
+      ],
+      "focus_visible_pixels": [
+        67,
+        78,
+        80,
+        59,
+        71,
+        73,
+        60,
+        74
+      ],
+      "uniform_sampled_object_points": [
+        9,
+        14,
+        3,
+        5,
+        9,
+        11,
+        7,
+        13
+      ],
+      "uniform_unique_object_pixels": [
+        9,
+        13,
+        3,
+        5,
+        8,
+        10,
+        6,
+        12
+      ],
+      "focus_sampled_object_points": [
+        335,
+        347,
+        342,
+        312,
+        329,
+        337,
+        339,
+        338
+      ],
+      "focus_unique_object_pixels": [
+        59,
+        69,
+        71,
+        50,
+        62,
+        63,
+        51,
+        64
+      ]
+    },
+    {
+      "configuration": 1,
+      "visible_object_pixels": [
+        72,
+        80,
+        81,
+        64,
+        72,
+        72,
+        64,
+        74
+      ],
+      "all_visible_pixels": [
+        4732,
+        4732,
+        4732,
+        4732,
+        4732,
+        4732,
+        4732,
+        4732
+      ],
+      "focus_visible_pixels": [
+        66,
+        77,
+        79,
+        58,
+        70,
+        72,
+        59,
+        73
+      ],
+      "uniform_sampled_object_points": [
+        8,
+        10,
+        12,
+        9,
+        11,
+        12,
+        6,
+        6
+      ],
+      "uniform_unique_object_pixels": [
+        8,
+        10,
+        12,
+        9,
+        10,
+        11,
+        6,
+        5
+      ],
+      "focus_sampled_object_points": [
+        337,
+        350,
+        351,
+        342,
+        336,
+        349,
+        324,
+        342
+      ],
+      "focus_unique_object_pixels": [
+        56,
+        70,
+        69,
+        50,
+        62,
+        64,
+        51,
+        65
+      ]
+    },
+    {
+      "configuration": 2,
+      "visible_object_pixels": [
+        72,
+        80,
+        81,
+        64,
+        72,
+        72,
+        64,
+        74
+      ],
+      "all_visible_pixels": [
+        4689,
+        4689,
+        4689,
+        4689,
+        4689,
+        4689,
+        4689,
+        4689
+      ],
+      "focus_visible_pixels": [
+        59,
+        70,
+        72,
+        51,
+        63,
+        65,
+        52,
+        66
+      ],
+      "uniform_sampled_object_points": [
+        5,
+        12,
+        7,
+        3,
+        10,
+        7,
+        5,
+        11
+      ],
+      "uniform_unique_object_pixels": [
+        5,
+        12,
+        7,
+        3,
+        9,
+        6,
+        5,
+        10
+      ],
+      "focus_sampled_object_points": [
+        379,
+        381,
+        379,
+        372,
+        381,
+        385,
+        379,
+        381
+      ],
+      "focus_unique_object_pixels": [
+        58,
+        69,
+        71,
+        50,
+        64,
+        64,
+        51,
+        64
+      ]
+    },
+    {
+      "configuration": 3,
+      "visible_object_pixels": [
+        72,
+        80,
+        81,
+        64,
+        72,
+        72,
+        64,
+        74
+      ],
+      "all_visible_pixels": [
+        4759,
+        4759,
+        4759,
+        4759,
+        4759,
+        4759,
+        4759,
+        4759
+      ],
+      "focus_visible_pixels": [
+        79,
+        90,
+        92,
+        71,
+        83,
+        85,
+        72,
+        86
+      ],
+      "uniform_sampled_object_points": [
+        9,
+        10,
+        10,
+        4,
+        6,
+        13,
+        8,
+        5
+      ],
+      "uniform_unique_object_pixels": [
+        8,
+        8,
+        9,
+        3,
+        6,
+        10,
+        8,
+        5
+      ],
+      "focus_sampled_object_points": [
+        269,
+        285,
+        303,
+        282,
+        305,
+        298,
+        270,
+        299
+      ],
+      "focus_unique_object_pixels": [
+        58,
+        70,
+        70,
+        50,
+        62,
+        61,
+        53,
+        64
+      ]
+    }
+  ],
+  "threshold": {
+    "min_visible_object_pixels": 16,
+    "min_unique_coverage_ratio": 2.0,
+    "min_unique_object_pixels": 8
+  },
+  "scope": "Single asset, limited poses; renderer IDs score coverage only, not sampler inputs."
+}

@@ -1,0 +1,169 @@
+{
+  "protocol": "ral_native_depth_crosscheck_v1",
+  "status": "PASS",
+  "worlds": 8,
+  "asset_id": "gomp_seen_007",
+  "asset_sha256": "08d5f0fa45f2fa7420bc81a5b9be2677160d77af22461019dbcfdbb245b912dc",
+  "source_mesh_counts": [
+    601003,
+    370860
+  ],
+  "renderer_profile": "cached_robot_3mm",
+  "optimization_status": "PASS",
+  "sampling": {
+    "profile": "tabletop_focus_v1",
+    "status": "PASS",
+    "focus_z_range_m": [
+      0.006000031330994688,
+      0.3000000313309947
+    ],
+    "focus_points": 384,
+    "context_points": 128,
+    "eligible_frames": 32,
+    "unique_object_pixel_improvement": 7.788844621513944,
+    "uniform_unique_object_pixels_mean": 7.84375,
+    "focus_unique_object_pixels_mean": 61.09375,
+    "min_focus_unique_object_pixels": 50,
+    "threshold": {
+      "min_visible_object_pixels": 16,
+      "min_unique_coverage_ratio": 2.0,
+      "min_unique_object_pixels": 8
+    },
+    "scope": "Single asset, limited poses; renderer IDs score coverage only, not sampler inputs."
+  },
+  "policy_resolution": [
+    160,
+    120
+  ],
+  "crop_min": [
+    0.18,
+    -0.32,
+    -0.034999968669005316
+  ],
+  "crop_max": [
+    0.9,
+    0.32,
+    0.4500000313309947
+  ],
+  "scene_setup_seconds": 19.810616585891694,
+  "comparisons": [
+    {
+      "configuration": 0,
+      "passed": 8,
+      "min_crop_iou": 0.9972556233406067,
+      "min_depth_within_20mm_fraction": 0.997248113155365,
+      "max_overlap_mae_m": 0.0012846547178924084,
+      "min_overlap_pixels": 4724,
+      "per_world_iou": [
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067,
+        0.9972556233406067
+      ],
+      "per_world_within_20mm": [
+        0.997248113155365,
+        0.9987298846244812,
+        0.9991532564163208,
+        0.9976714849472046,
+        0.999364972114563,
+        0.999364972114563,
+        0.9976714849472046,
+        0.9989416003227234
+      ]
+    },
+    {
+      "configuration": 1,
+      "passed": 8,
+      "min_crop_iou": 0.9970476627349854,
+      "min_depth_within_20mm_fraction": 0.9972504377365112,
+      "max_overlap_mae_m": 0.0013885630760341883,
+      "min_overlap_pixels": 4728,
+      "per_world_iou": [
+        0.9970476627349854,
+        0.9970476627349854,
+        0.9970476627349854,
+        0.9970476627349854,
+        0.9970476627349854,
+        0.9970476627349854,
+        0.9970476627349854,
+        0.9970476627349854
+      ],
+      "per_world_within_20mm": [
+        0.9972504377365112,
+        0.9987309575080872,
+        0.9991539716720581,
+        0.9976734519004822,
+        0.999365508556366,
+        0.999365508556366,
+        0.9976734519004822,
+        0.998942494392395
+      ]
+    },
+    {
+      "configuration": 2,
+      "passed": 8,
+      "min_crop_iou": 0.9961685538291931,
+      "min_depth_within_20mm_fraction": 0.9974358677864075,
+      "max_overlap_mae_m": 0.0012861135182902217,
+      "min_overlap_pixels": 4680,
+      "per_world_iou": [
+        0.9961685538291931,
+        0.9961685538291931,
+        0.9961685538291931,
+        0.9961685538291931,
+        0.9961685538291931,
+        0.9961685538291931,
+        0.9961685538291931,
+        0.9961685538291931
+      ],
+      "per_world_within_20mm": [
+        0.9974358677864075,
+        0.9989316463470459,
+        0.9993589520454407,
+        0.997863233089447,
+        0.9995726346969604,
+        0.9995726346969604,
+        0.997863233089447,
+        0.9991452693939209
+      ]
+    },
+    {
+      "configuration": 3,
+      "passed": 8,
+      "min_crop_iou": 0.9968560338020325,
+      "min_depth_within_20mm_fraction": 0.9972665905952454,
+      "max_overlap_mae_m": 0.0013775147963315248,
+      "min_overlap_pixels": 4756,
+      "per_world_iou": [
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325,
+        0.9968560338020325
+      ],
+      "per_world_within_20mm": [
+        0.9972665905952454,
+        0.9987384080886841,
+        0.9991589784622192,
+        0.9976871609687805,
+        0.999369204044342,
+        0.999369204044342,
+        0.9976871609687805,
+        0.9989486932754517
+      ]
+    }
+  ],
+  "threshold": {
+    "crop_iou": 0.8,
+    "within_20mm_fraction": 0.9,
+    "mean_abs_error_m": 0.015
+  },
+  "scope": "Native simulated depth parity, not real sensor accuracy or graspability validation"
+}
