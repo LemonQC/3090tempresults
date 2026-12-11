@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""CPU deployment-contract tests; optional CUDA raster/occlusion tests."""
+import argparse
+import math
+import torch
+from ral_depth_observation import DepthCalibration,DepthObservation
+
+
+def cpu_tests():
+    T=((1.,0.,0.,.1),(0.,1.,0.,-.2),(0.,0.,1.,.3),(0.,0.,0.,1.))
+    cal=DepthCalibration(4,2,4.,4.,2.,1.,T,depth_unit_m=.001)
+    obs=DepthObservation(cal,width=4,height=2,num_points=512,
+                         crop_min=(-2.,-2.,-2.),crop_max=(2.,2.,3.),device="cpu")
+    raw=torch.zeros((3,2,4),dtype=torch.int32)
+    raw[0,0,1]=1000;raw[1,1,3]=1500
+    real=obs(raw,generator=torch.Generator().manual_seed(7))
+    sim=obs.from_metric_depth(raw.float()*.001,generator=torch.Generator().manual_seed(7))
+    assert torch.equal(real["point_valid"],sim["point_valid"])
+    assert torch.allclose(real["points_base_m"],sim["points_base_m"])
+    a=torch.tensor([.1-.5/4.,-.2-.5/4.,1.3])
+    b=torch.tensor([.1+1.5/4.*1.5,-.2+.5/4.*1.5,1.8])
+    assert torch.allclose(real["points_base_m"][0],a.expand(512,-1),atol=1e-6)
+    assert torch.allclose(real["points_base_m"][1],b.expand(512,-1),atol=1e-6)
+    assert not bool(real["point_valid"][2].any()) and not bool(real["points_base_m"][2].any())
+    assert real["visible_pixels"].tolist()==[1,1,0]
+    # Pixel-index-centre calibration (e.g. a driver using integer coordinates)
+    # converts to the same normalized projection convention after resizing.
+    driver=DepthCalibration(4,2,4.,4.,1.5,.5,T,depth_unit_m=.001,pixel_center_offset=0.)
+    assert driver.boundary_intrinsics(2,1)==cal.boundary_intrinsics(2,1)
+    reduced=DepthObservation(driver,width=2,height=1,num_points=16,
+        crop_min=(-2.,-2.,-2.),crop_max=(2.,2.,3.))
+    assert reduced.metric_depth(raw).shape==(3,1,2)
+    bad=torch.tensor([[[float("nan"),float("inf"),-1.,0.],[4.,.001,0.,0.]]])
+    assert int(obs.from_metric_depth(bad)["visible_pixels"][0])==0
+    print("PASS CPU real millimetres / sim metres parity, optical XYZ, empty mask, calibrated resizing",flush=True)
+
+
+def cuda_tests(backend):
+    from ral_nvdr_scene import NvdrDepthRenderer,poses_in_base
+    dev=torch.device("cuda:0")
+    T=tuple(tuple(x) for x in torch.eye(4).tolist())
+    cal=DepthCalibration(64,48,48.,48.,32.,24.,T)
+    obs=DepthObservation(cal,width=64,height=48,num_points=128,
+        crop_min=(-2.,-2.,.03),crop_max=(2.,2.,3.),device=dev)
+    # A near square occludes a larger far square. No full geometry cloud
+    # or hidden-point sampling may appear in the output.
+    near=torch.tensor([[-.14,-.14,0],[.14,-.14,0],[.14,.14,0],[-.14,.14,0]],device=dev)
+    far=torch.tensor([[-.5,-.5,0],[.5,-.5,0],[.5,.5,0],[-.5,.5,0]],device=dev)
+    tri=torch.tensor([[0,1,2],[0,2,3],[4,5,6],[4,6,7]],device=dev,dtype=torch.int32)
+    ren=NvdrDepthRenderer([(0,near),(1,far)],tri,obs,backend=backend,chunk_worlds=4)
+    pose=torch.tensor([[[0.,0.,.8,1,0,0,0],[0.,0.,1.5,1,0,0,0]]],device=dev).repeat(4,1,1)
+    pose[1,0,0]=1.5
+    pose[2,0,2]=1.0
+    pose[3,0,1]=1.5
+    d=ren.depth(pose)
+    assert torch.allclose(d[:,24,32],torch.tensor([.8,1.5,1.,1.5],device=dev),atol=1e-4)
+    state=ren.observe(pose)
+    assert state["points_base_m"].shape==(4,128,3)
+    assert bool(state["observation_valid"].all())
+    # Base frame invariance, independent of world-origin translation.
+    base=torch.tensor([[2.,3.,4.,1,0,0,0]],device=dev).repeat(4,1)
+    world=pose.clone();world[:,:,:3]+=base[:,None,:3]
+    assert torch.allclose(poses_in_base(world,base),pose,atol=1e-6)
+    print("PASS CUDA live raster depth, near/far occlusion, per-world variation, base frame",flush=True)
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--cuda",action="store_true")
+    p.add_argument("--backend",choices=("cuda","gl"),default="cuda")
+    a=p.parse_args()
+    cpu_tests()
+    if a.cuda:cuda_tests(a.backend)
