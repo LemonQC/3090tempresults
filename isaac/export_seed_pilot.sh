@@ -25,7 +25,7 @@ else
     [[ ! -f "$run/seed_pilot_report.json" ]] || cp "$run/seed_pilot_report.json" "$dest/"
 fi
 shopt -s nullglob
-for f in gpu_utilization.csv gpu_monitor_error.txt perf_events.jsonl summary.json collection_config.json fatal.json live_progress.json wrist_mount.json camera_gate.json native_contact_bindings.json support_gate.json world_mapping.json jacobian_check.json joint_ik_model_check.json visual_integration_qualification.json robot_dynamics_audit.json startup.json launch.json; do
+for f in gpu_utilization.csv gpu_monitor_error.txt perf_events.jsonl overnight_gate.json summary.json collection_config.json fatal.json live_progress.json wrist_mount.json camera_gate.json native_contact_bindings.json support_gate.json world_mapping.json jacobian_check.json joint_ik_model_check.json visual_integration_qualification.json robot_dynamics_audit.json startup.json launch.json; do
     [[ ! -f "$dataset/$f" ]] || cp "$dataset/$f" "$dest/"
 done
 for f in run.log graspnet_daemon.log graspnet_preflight.log graspnet_install.log; do
