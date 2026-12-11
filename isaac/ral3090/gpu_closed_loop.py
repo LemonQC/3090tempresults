@@ -7,6 +7,7 @@ GraspNet, or dataset labels.
 """
 from time import perf_counter, time
 import math
+import json
 import torch
 import numpy as np
 
@@ -40,6 +41,8 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     def t(x):return torch.as_tensor(x,device=device,dtype=torch.float32)
     def cpu(x):return x.detach().cpu().tolist()
     def count(x):return int(x.sum())
+    def finite_list(x):
+        return [float(v) if math.isfinite(float(v)) else None for v in cpu(x)]
     def pose():
         x=robot.data.body_link_pose_w[:,palm] if hasattr(robot.data,"body_link_pose_w") else robot.data.body_state_w[:,palm,:7]
         return x[:,:3],x[:,3:7]
@@ -119,7 +122,8 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     atomic_json(out/"kinematics.json",calibration)
     if any(k["max_position_error_m"]>=.003 or k["max_rotation_error_rad"]>=.02 or k["max_jacobian_relative_error"]>=.10 for k in fk_checks) or bool(reachable.any()):
         raise RuntimeError("FK cross-check or unreachable negative control failed")
-    guard=NativeGuard(robot,obj,env.scene.stage,dt,ObservablePlanner().kin.joints)
+    guard=NativeGuard(robot,obj,env.scene.stage,dt,ObservablePlanner().kin.joints,
+                      table_body_paths=env.scene["table"].root_physx_view.prim_paths)
     if guard.ids!=ids:raise RuntimeError("Safety slot binding changed")
     atomic_json(out/"contact_bindings.json",guard.bindings)
     if fixture is None:
@@ -138,7 +142,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
     reports=[]
     step_count=0
     last_target=joints().clone()
-    def advance(target,steps):
+    def advance(target,steps,settle_force_peak=None):
         nonlocal step_count,last_target
         last_target=target
         robot.set_joint_position_target(target,joint_ids=arm_ids)
@@ -146,6 +150,13 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         for _ in range(steps):
             env.sim.step(render=False)
             guard.capture()
+            if settle_force_peak is not None:
+                # Record contact at every physics tick (a sleeping object can
+                # have zero force at the slower control sampling interval).
+                ff=guard.support_forces()
+                if ff.shape!=settle_force_peak.shape:
+                    raise RuntimeError("Support filter dimensions changed")
+                settle_force_peak.copy_(torch.maximum(settle_force_peak,ff))
         env.scene.update(dt*steps)
         step_count+=steps
     def precheck(p0,q0,p1,q1,mask):
@@ -189,23 +200,51 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         required=max(1,math.ceil(.5/settle_dt))
         streak=torch.zeros(n,dtype=torch.long,device=device)
         support_witness=torch.zeros(n,dtype=torch.bool,device=device)
+        support_peak=torch.zeros_like(guard.support_forces())
+        net_peak=torch.zeros(n,device=device)
         anchor=object_pose().clone()
+        release_pose=anchor.clone()
         max_settle=max(required,math.ceil(2./settle_dt))
+        mark("settle",rep,allmask)
         for settle_tick in range(max_settle):
-            advance(fixed_home,settle_sub)
+            advance(fixed_home,settle_sub,support_peak)
             x0=object_pose().clone()
             dp=(x0[:,:3]-expected).norm(dim=-1)
             dr=rot_error(expected_object_q.expand(n,-1),x0[:,3:7]).norm(dim=-1)
             speed=obj.data.root_vel_w[order]
-            ff,support=guard.forces()
-            support_witness |= torch.isfinite(support)&(support>.01)
+            lin=speed[:,:3].norm(dim=-1)
+            ang=speed[:,3:].norm(dim=-1)
+            net_peak=torch.maximum(net_peak,guard.support_net_force())
+            # Table is the first verified native rigid body filter. The
+            # floor cannot count as valid initial support.
+            support_witness=torch.isfinite(support_peak[:,0])&(support_peak[:,0]>.01)
             fresh=streak==0
             anchor=torch.where(fresh[:,None],x0,anchor)
-            stable=torch.isfinite(x0).all(-1)&torch.isfinite(speed).all(-1)&(dp<=.003)&(dr<=math.radians(3.))&(speed[:,:3].norm(dim=-1)<=.01)&(speed[:,3:].norm(dim=-1)<=.08)
-            stable &= ((x0[:,:3]-anchor[:,:3]).norm(dim=-1)<=.002)&(rot_error(anchor[:,3:7],x0[:,3:7]).norm(dim=-1)<=math.radians(2.))
+            drift=(x0[:,:3]-anchor[:,:3]).norm(dim=-1)
+            drift_angle=rot_error(anchor[:,3:7],x0[:,3:7]).norm(dim=-1)
+            finite=torch.isfinite(x0).all(-1)&torch.isfinite(speed).all(-1)&torch.isfinite(support_peak).all(-1)
+            checks=dict(finite=finite,position=dp<=.003,orientation=dr<=math.radians(3.),
+                        linear_velocity=lin<=.01,angular_velocity=ang<=.08,
+                        drift=drift<=.002,rotation_drift=drift_angle<=math.radians(2.))
+            stable=torch.stack(list(checks.values())).all(0)
             streak=torch.where(stable,streak+1,torch.zeros_like(streak))
             if bool(((streak>=required)&support_witness).all()):break
         initial_ok=(streak>=required)&support_witness
+        settle_diag=dict(repeat=rep,worlds=n,settling_seconds=(settle_tick+1)*settle_dt,
+            required_stable_samples=required,initial_valid=count(initial_ok),
+            checks_passed={k:count(v) for k,v in checks.items()},
+            stable_window_passed=count(streak>=required),table_support_witness=count(support_witness),
+            position_error_m=finite_list(dp),orientation_error_rad=finite_list(dr),
+            linear_velocity_m_s=finite_list(lin),angular_velocity_rad_s=finite_list(ang),
+            translation_drift_m=finite_list(drift),rotation_drift_rad=finite_list(drift_angle),
+            stable_samples=cpu(streak),table_peak_force_n=finite_list(support_peak[:,0]),
+            support_filter_peak_force_n=[finite_list(support_peak[:,j]) for j in range(support_peak.shape[1])],
+            object_net_force_peak_n=finite_list(net_peak),
+            expected_xyz_local_m=cpu(expected-origin),release_xyz_local_m=cpu(release_pose[:,:3]-origin),
+            final_xyz_local_m=cpu(x0[:,:3]-origin),final_quaternion=cpu(x0[:,3:7]),
+            contact_bindings=guard.bindings)
+        atomic_json(out/f"settling_{rep:02d}.json",settle_diag)
+        print("RAL_SETTLING",json.dumps(settle_diag,allow_nan=False),flush=True)
         if fixture is not None:
             goal_p=x0[:,:3].clone()
             goal_p[:,2]+=fixture["spec"]["target_offset_above_center_m"]
@@ -266,9 +305,8 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
         guard.end()
         valid &= ~unsafe
         torch.cuda.synchronize();seconds=perf_counter()-start;finished=time()
-        def finite_list(x):
-            return [float(v) if math.isfinite(float(v)) else None for v in cpu(x)]
-        report=dict(repeat=rep,worlds=n,initial_valid=count(initial_ok),pregrasp=count(pre),
+        report=dict(repeat=rep,worlds=n,initial_valid=count(initial_ok),settling_checks=settle_diag["checks_passed"],
+                    stable_window_passed=settle_diag["stable_window_passed"],table_support_witness=settle_diag["table_support_witness"],pregrasp=count(pre),
                     approach=count(approach),approach_displaced=count(approach&~close_start),
                     bilateral_closed=count(closed),lifted=count(lifted),physical_success=count(valid),
                     success_rate=count(valid)/n,unsafe_worlds=count(unsafe),
@@ -300,4 +338,7 @@ def run(env, robot, obj, out, source, winner, trial, source_slot, robot_ids,
                  all_worlds_passed=all(r["physical_success"]==n for r in reports),
                  results=reports,scope="Physical calibration fixture with varied XY/yaw and independent live DLS; not visual dataset collection or cross-object generalization." if fixture is not None else "Cloned frozen known-positive case; independent live DLS in every world; not visual dataset collection or cross-object generalization.")
     atomic_json(out/"summary.json",summary)
-    if not passed:raise RuntimeError("Closed-loop physical grasp qualification failed; inspect repeat and summary JSON")
+    if not passed:
+        if not any(r["initial_valid"] for r in reports):
+            raise RuntimeError("SETTLING_GATE_FAILED: no initial states admitted; inspect RAL_SETTLING and settling_*.json. No grasp was attempted.")
+        raise RuntimeError("Closed-loop physical grasp qualification failed; inspect repeat and summary JSON")
