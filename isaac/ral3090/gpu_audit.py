@@ -40,7 +40,7 @@ def configure_gpu_anchors(env, env_ids=None):
         settings.set_bool("/physics/"+name,True)
 
 
-def run(source, manifest, out, worlds, repeats, dls_mode="substep"):
+def run(source, manifest, out, worlds, repeats, dls_mode="substep", *, closed_loop=False, source_slot=0, min_success_rate=.95):
     import isaaclab.sim as sim_utils
     from isaaclab.envs import ManagerBasedEnv
     from isaaclab.managers import ObservationGroupCfg, ObservationTermCfg
@@ -56,7 +56,7 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep"):
     # controls. Every clone replays the same scene, making this a throughput
     # and GPU contact sanity check with an exact input trace.
     result = json.loads((source/"result.json").read_text())
-    winner = next(row for row in result["rows"] if row["slot"]==0 and row["label"]==1)
+    winner = next(row for row in result["rows"] if row["slot"]==source_slot and row["label"]==1)
     trial = next(t for t in winner["trials"] if t["label"]==1)
     asset = next(r for r in manifest["objects"] if r["object_id"]==winner["object_id"])
     replay = source/f'rank_{trial["rank"]:02d}.npz'
@@ -129,20 +129,21 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep"):
         object_origins = scene.env_origins[object_ids]
         atomic_json(out/"slot_binding.json", {"articulation":robot_ids.tolist(), "object":object_ids.tolist(),
                     "contact_sensors":[v.sensor_paths for v in contact_views]})
-        with np.load(replay,allow_pickle=False) as raw:
-            action = torch.as_tensor(raw["action"][:,0],device=device)
-            jaws = torch.as_tensor(raw["v_jaw_target"][:,0],device=device)
-            phases = raw["phase"].copy()
+        if not closed_loop:
+            with np.load(replay,allow_pickle=False) as raw:
+                action = torch.as_tensor(raw["action"][:,source_slot],device=device)
+                jaws = torch.as_tensor(raw["v_jaw_target"][:,source_slot],device=device)
+                phases = raw["phase"].copy()
         dt = env.physics_dt
         gpu_robot = state["scene"]["articulation"]["robot"]
         gpu_obj = state["scene"]["rigid_object"]["object"]
-        cpu_table = state["scene"]["rigid_object"]["table"]["root_pose"][0,:3]
+        cpu_table = state["scene"]["rigid_object"]["table"]["root_pose"][source_slot,:3]
         source_origin = cpu_table.to(device)-scene["table"].data.default_root_state[0,:3]
-        expected_robot = gpu_robot["root_pose"][0,:3].to(device)-source_origin
-        expected_object = gpu_obj["root_pose"][0,:3].to(device)-source_origin
+        expected_robot = gpu_robot["root_pose"][source_slot,:3].to(device)-source_origin
+        expected_object = gpu_obj["root_pose"][source_slot,:3].to(device)-source_origin
 
         def batched(x):
-            return x[0:1].to(device).expand(worlds,-1).clone()
+            return x[source_slot:source_slot+1].to(device).expand(worlds,-1).clone()
 
         def reset():
             scene.reset()
@@ -173,6 +174,10 @@ def run(source, manifest, out, worlds, repeats, dls_mode="substep"):
             return torch.stack([v.get_contact_force_matrix(dt=dt).reshape(worlds,3)[order].norm(dim=1)
                                 for v,order in zip(contact_views,contact_orders,strict=True)],dim=1)
 
+        if closed_loop:
+            from .gpu_closed_loop import run as qualify_closed_loop
+            return qualify_closed_loop(env,robot,obj,out,source,winner,trial,source_slot,robot_ids,
+                    object_ids,reset,expected_object,dt,repeats,min_success_rate)
         for rep in range(repeats):
             base_error = reset()
             torch.cuda.synchronize()
