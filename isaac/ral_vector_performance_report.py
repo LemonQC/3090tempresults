@@ -36,8 +36,10 @@ def report(root):
         if not d.is_dir() or not (d.name=="reference" or d.name.startswith("worlds_")):continue
         s=read(d/"summary.json")
         tune=read(d/"render_chunk_tuning.json")
+        optimization=read(d/"renderer_optimization.json")
+        qualification=read(d/"renderer_qualification.json")
         if not s:
-            items.append(dict(stage=d.name,status="INCOMPLETE_OR_FAILED",live=read(d/"live_visual.json"),render_chunk_tuning=tune))
+            items.append(dict(stage=d.name,status="INCOMPLETE_OR_FAILED",live=read(d/"live_visual.json"),render_chunk_tuning=tune,renderer_qualification=qualification))
             continue
         phases=[]
         for p in s.get("phases",[]):
@@ -54,6 +56,10 @@ def report(root):
         items.append(dict(stage=d.name,status=s["status"],worlds=s["worlds"],
              setup_s=s.get("scene_setup_seconds"),chunk=s.get("render_chunk_worlds"),
              vertices=s.get("vertices"),triangles=s.get("triangles"),phases=phases,
+             renderer_profile=s.get("renderer_profile","full_mesh"),
+             working_vertices=s.get("working_vertices",s.get("vertices")),
+             working_triangles=s.get("working_triangles",s.get("triangles")),
+             renderer_optimization=optimization,renderer_qualification=qualification,
              physics_to_visual_throughput_ratio=phys/vision if phys and vision else None,
              render_chunk_tuning=tune))
     return dict(protocol="ral_vector_performance_report_v1",run=str(root),results=items,
