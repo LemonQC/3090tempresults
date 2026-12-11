@@ -126,6 +126,9 @@ class NativeGuard:
         if list(map(str,self.safety.sensor_paths))!=bodies or self.safety.filter_count!=len(filters[0]):
             raise RuntimeError("Native safety view reordered per-body filters")
         self.disallowed=torch.tensor(disallowed,dtype=torch.bool,device=self.device)
+        self.bad_pairs=torch.zeros_like(self.disallowed)
+        self.body_paths=bodies
+        self.filter_paths=filters
         self.unsafe=torch.zeros(self.n,dtype=torch.bool,device=self.device)
         self.overflow=torch.zeros((),dtype=torch.bool,device=self.device)
         self.active=False
@@ -138,7 +141,7 @@ class NativeGuard:
                            scope="native contacts; fixed/adjacent self-pairs excluded; no geometric collision-free guarantee")
 
     def begin(self):
-        self.unsafe.zero_();self.overflow.zero_();self.active=True
+        self.unsafe.zero_();self.bad_pairs.zero_();self.overflow.zero_();self.active=True
 
     def end(self):
         self.active=False
@@ -147,11 +150,20 @@ class NativeGuard:
         if not self.active:return
         _,_,_,_,counts,indices=self.safety.get_contact_data(dt=self.dt)
         counts=counts.to(torch.int32);indices=indices.to(torch.int32)
-        self.unsafe |= ((counts>0)&self.disallowed).reshape(self.n,-1).any(-1)
+        bad=(counts>0)&self.disallowed
+        self.bad_pairs |= bad
+        self.unsafe |= bad.reshape(self.n,-1).any(-1)
         self.overflow |= ((counts>0)&(indices+counts>=self.capacity)).any()
 
     def faults(self):
         return self.unsafe | self.overflow
+
+    def fault_details(self):
+        result={str(e):[] for e in self.ids}
+        for i,j in torch.nonzero(self.bad_pairs,as_tuple=False).cpu().tolist():
+            a,b=self.body_paths[i],self.filter_paths[i][j]
+            result[str(slot(a))].append([a,b])
+        return result
 
     def _force_norms(self,pair):
         view,order=pair
