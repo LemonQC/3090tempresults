@@ -38,8 +38,9 @@ def report(root):
         tune=read(d/"render_chunk_tuning.json")
         optimization=read(d/"renderer_optimization.json")
         qualification=read(d/"renderer_qualification.json")
+        sampling=read(d/"sampling_quality.json")
         if not s:
-            items.append(dict(stage=d.name,status="INCOMPLETE_OR_FAILED",live=read(d/"live_visual.json"),render_chunk_tuning=tune,renderer_qualification=qualification))
+            items.append(dict(stage=d.name,status="INCOMPLETE_OR_FAILED",live=read(d/"live_visual.json"),render_chunk_tuning=tune,renderer_qualification=qualification,sampling_quality=sampling))
             continue
         phases=[]
         for p in s.get("phases",[]):
@@ -57,6 +58,7 @@ def report(root):
              setup_s=s.get("scene_setup_seconds"),chunk=s.get("render_chunk_worlds"),
              vertices=s.get("vertices"),triangles=s.get("triangles"),phases=phases,
              renderer_profile=s.get("renderer_profile","full_mesh"),
+             sampling_profile=s.get("sampling_profile","uniform_v1"),sampling_quality=sampling,
              working_vertices=s.get("working_vertices",s.get("vertices")),
              working_triangles=s.get("working_triangles",s.get("triangles")),
              renderer_optimization=optimization,renderer_qualification=qualification,
