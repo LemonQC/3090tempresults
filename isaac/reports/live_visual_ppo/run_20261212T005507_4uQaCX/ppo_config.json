@@ -1,0 +1,30 @@
+{
+  "protocol": "ral_live_visual_ppo_v1",
+  "worlds": 8,
+  "updates": 10,
+  "horizon": 120,
+  "observation": "calibrated external RGB-D only; 512 focused points plus arm proprioception and previous action",
+  "critic": "privileged object pose and velocity",
+  "action": "bounded six-dimensional base Cartesian increments",
+  "reward": "physical strict A +10, unsafe -4, time -.01, weak reach-potential shaping; no home-model reward",
+  "max_manipulation_s": 12.0,
+  "grasp_budget": 10,
+  "starts_sha256": "dddd1e5582184339faef3470de13ef11e27e6bce32b40fce23ac0b38cd72800c",
+  "objects": [
+    "gomp_seen_008",
+    "gomp_seen_048",
+    "gomp_seen_050",
+    "gomp_seen_064"
+  ],
+  "training_only": true,
+  "physics": "same pinned V3 native PhysX scene",
+  "policy_resolution": [
+    160,
+    120
+  ],
+  "native_external_camera_resolution": [
+    640,
+    480
+  ],
+  "graspability_model_use": "not used as moving-arm reward before qualification"
+}

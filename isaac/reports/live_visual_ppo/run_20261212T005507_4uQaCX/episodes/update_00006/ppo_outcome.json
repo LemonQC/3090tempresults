@@ -1,0 +1,56 @@
+{
+  "source_ids": [
+    "gomp_seen_008:run_20261211T153920_WVD5fb:dataset:309074:r0000004_random:env_000005",
+    "gomp_seen_050:run_20261211T163137_eG9WLV:dataset:309084:r0000003_random:env_000002",
+    "gomp_seen_048:run_20261211T163137_eG9WLV:dataset:309084:r0000001_seed_pose:env_000005",
+    "gomp_seen_064:run_20261211T165317_5hMsS2:dataset:309088:r0000002_seed_pose:env_000002",
+    "gomp_seen_008:run_20261211T153920_WVD5fb:dataset:309074:r0000004_random:env_000005",
+    "gomp_seen_050:run_20261211T163137_eG9WLV:dataset:309084:r0000003_random:env_000002",
+    "gomp_seen_048:run_20261211T163137_eG9WLV:dataset:309084:r0000001_seed_pose:env_000005",
+    "gomp_seen_064:run_20261211T165317_5hMsS2:dataset:309088:r0000002_seed_pose:env_000002"
+  ],
+  "replay_accepted": [
+    true,
+    true,
+    true,
+    false,
+    true,
+    true,
+    false,
+    true
+  ],
+  "manipulation_steps": [
+    120,
+    120,
+    120,
+    0,
+    120,
+    120,
+    0,
+    120
+  ],
+  "verified_success": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "safe_endpoint": [
+    true,
+    true,
+    true,
+    false,
+    true,
+    true,
+    false,
+    true
+  ],
+  "actual_physical_successes": 0,
+  "scheduled_tasks": 8,
+  "continuous_first_rank_successes": 0,
+  "scope": "Training recoveries, not held-out evaluation; subsequent candidate restores explicitly recorded."
+}

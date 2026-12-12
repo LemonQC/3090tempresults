@@ -1,0 +1,65 @@
+{
+  "batch": "update_00006",
+  "stable_worlds": 6,
+  "table_supported_worlds": 6,
+  "env_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "table_supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "peak_force_N": [
+    [
+      4.027177810668945
+    ],
+    [
+      9.810015678405762
+    ],
+    [
+      9.815099716186523
+    ],
+    [
+      9.86818790435791
+    ],
+    [
+      3.997159242630005
+    ],
+    [
+      9.81015682220459
+    ],
+    [
+      9.94005298614502
+    ],
+    [
+      9.82491397857666
+    ]
+  ],
+  "binding": {
+    "worlds": 8,
+    "table_filter_example": [
+      "/World/envs/env_000000/Table/geometry/mesh"
+    ],
+    "robot_links_per_world": 15,
+    "contact_capacity": 7680,
+    "support_binding": "exact_per_body",
+    "table_source": "USD_collision_ancestors",
+    "support_sensor_example": "/World/envs/env_000000/Object",
+    "table_filter_count": 1,
+    "ground_filter_count": 0,
+    "scope": "native contacts; fixed/adjacent self-pairs excluded; no geometric collision-free guarantee"
+  }
+}

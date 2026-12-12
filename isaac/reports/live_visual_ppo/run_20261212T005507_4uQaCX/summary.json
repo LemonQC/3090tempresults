@@ -1,0 +1,6 @@
+{
+  "status": "VISUAL_PPO_COMPLETE",
+  "updates": 10,
+  "environment_steps": 7800,
+  "formal_ready": false
+}
