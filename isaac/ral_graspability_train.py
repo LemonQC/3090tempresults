@@ -168,7 +168,7 @@ def metrics(model,batch):
                 balanced_accuracy=.5*(tpr+tnr),sensitivity=tpr,specificity=tnr,auroc=auc,
                 n=len(y),positive=int(pos.sum()),bounded_negative=int(neg.sum()))
 
-def train(campaign,epochs=20,device="cpu"):
+def train(campaign,epochs=20,device="cpu",exploratory=False):
     torch.set_num_threads(2)
     torch.manual_seed(309072)
     data,report=load_dataset(campaign)
@@ -176,12 +176,14 @@ def train(campaign,epochs=20,device="cpu"):
     coverage={k:{str(c):len({r[3] for r in v if r[2]==c}) for c in (0,1)} for k,v in data.items()}
     report.update(protocol="ral_home_graspability_pointnet_v1",class_counts=count,
                   object_coverage=coverage,ppo_training=False,scope="Provisional home-pose physical-grasp probability; unseen excluded; moving-arm and deployment qualification still required.")
-    enough=all(count["train"][str(c)]>=12 and coverage["train"][str(c)]>=2 and count["validation"][str(c)]>=3 for c in (0,1))
+    minimum_validation=2 if exploratory else 3
+    report.update(exploratory=exploratory,minimum_validation_per_class=minimum_validation)
+    enough=all(count["train"][str(c)]>=12 and coverage["train"][str(c)]>=2 and count["validation"][str(c)]>=minimum_validation for c in (0,1))
     out=campaign/"graspability_training.json"
     live=campaign/"graspability_live.json"
     if not enough:
         report.update(status="WAITING_FOR_PHYSICAL_A_D",minimum_train_per_class=12,
-                      minimum_train_objects_per_class=2,minimum_validation_per_class=3)
+                      minimum_train_objects_per_class=2,minimum_validation_per_class=minimum_validation)
         atomic_json(out,report)
         atomic_json(live,dict(status=report["status"],unix_s=time.time(),class_counts=count,history=[]))
         print("RAL_GRASPABILITY",report["status"],count,flush=True)
@@ -232,6 +234,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("campaign",type=Path);p.add_argument("--epochs",type=int,default=20)
     p.add_argument("--device",choices=("cpu","cuda:0"),default="cpu")
+    p.add_argument("--exploratory",action="store_true",help="Allow a 2-per-class internal validation pilot; never qualify the model for PPO/deployment from that tiny split")
     a=p.parse_args()
     if not 1<=a.epochs<=100:raise ValueError("Invalid epochs")
-    train(a.campaign.resolve(),a.epochs,a.device)
+    train(a.campaign.resolve(),a.epochs,a.device,a.exploratory)
