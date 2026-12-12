@@ -108,6 +108,13 @@ run="$(mktemp -d "$work/run_$(date -u +%Y%m%dT%H%M%S)_XXXXXX")"
 code="$run/code"
 out="$run/dataset"
 mkdir -p "$code" "$out"
+if [[ -n "$recovery_bank" ]]; then
+    "$PYTHON" - "$run" "$ppo_updates" <<'PY'
+import sys
+from ral_ppo_progress import progress
+progress(sys.argv[1],phase="initializing",completed_updates=0,planned_updates=int(sys.argv[2]),environment_steps=0)
+PY
+fi
 git -C "$checkout" archive --format=tar "$revision" RAL_Isaac/scripts RAL_Isaac/assets | tar -xf - -C "$code"
 printf '%s\n' "$revision" > "$code/.exported_revision"
 "$PYTHON" "$checkout/isaac/seed_pilot_overlay.py" "$code/RAL_Isaac/scripts"
@@ -260,6 +267,16 @@ rc=${PIPESTATUS[0]}
 set -e
 cleanup_monitor
 if [[ -n "$recovery_bank" ]]; then
+    "$PYTHON" - "$run" "$rc" <<'PY'
+import sys,json
+from pathlib import Path
+from ral_ppo_progress import progress
+root=Path(sys.argv[1])
+p=root/"training_progress.json"
+s=json.loads(p.read_text())
+if int(sys.argv[2])!=0 or s["phase"]!="complete":
+    progress(root,phase="failed",completed_updates=s["completed_updates"],planned_updates=s["planned_updates"],environment_steps=s["environment_steps"])
+PY
     echo "Visual PPO run: $run"
     exit "$rc"
 fi
