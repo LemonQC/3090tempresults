@@ -14,6 +14,9 @@ requested_rounds=""
 requested_objects=""
 seed=309072
 campaign_dir=""
+recovery_bank=""
+ppo_updates=10
+ppo_horizon=120
 candidate_policy=vertical
 min_down=0
 for arg in "$@"; do
@@ -29,6 +32,9 @@ for arg in "$@"; do
         --objects=*) requested_objects="${arg#*=}" ;;
         --seed=*) seed="${arg#*=}" ;;
         --campaign-dir=*) campaign_dir="${arg#*=}" ;;
+        --recovery-bank=*) recovery_bank="${arg#*=}" ;;
+        --ppo-updates=*) ppo_updates="${arg#*=}" ;;
+        --ppo-horizon=*) ppo_horizon="${arg#*=}" ;;
         *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot | --visual-pilot-v2 [--worlds=8|16] | --visual-pilot-v3 [--worlds=8|16] [--rounds=5..120]]"; exit 2 ;;
     esac
 done
@@ -54,6 +60,14 @@ if [[ -n "$requested_objects" ]]; then
     [[ "$requested_objects" =~ ^gomp_seen_[0-9]{3}(,gomp_seen_[0-9]{3})*$ ]] || { echo 'Only official seen IDs permitted'; exit 2; }
     IFS=, read -ra objects <<< "$requested_objects"
     (( ${#objects[@]}<=worlds )) || { echo 'Too many distinct objects'; exit 2; }
+fi
+if [[ -n "$recovery_bank" ]]; then
+    (( visual_v3 )) && [[ "$worlds" == 8 && -z "$campaign_dir" ]] || { echo 'Recovery requires isolated eight-world V3'; exit 2; }
+    recovery_bank="$(realpath "$recovery_bank")"
+    [[ -f "$recovery_bank" ]] || exit 2
+    [[ "$ppo_updates" =~ ^[1-9][0-9]*$ && "$ppo_horizon" =~ ^[1-9][0-9]*$ ]] || exit 2
+    (( ppo_updates<=1000 && ppo_horizon>=10 && ppo_horizon<=300 )) || exit 2
+    executor_args+=(--ral-recovery-bank "$recovery_bank" --ral-ppo-updates "$ppo_updates" --ral-ppo-horizon "$ppo_horizon")
 fi
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 platform="${SRNEW_ROOT:-$(dirname -- "$checkout")}"
@@ -84,6 +98,7 @@ if ! git -C "$checkout" cat-file -e "$revision^{commit}" 2>/dev/null; then
 fi
 git -C "$checkout" cat-file -e "$revision^{commit}"
 work="$checkout/unified_4090/seed_pilot"
+if [[ -n "$recovery_bank" ]]; then work="$checkout/unified_4090/visual_ppo"; fi
 if [[ -n "$campaign_dir" ]]; then
     work="$(realpath "$campaign_dir")"
     [[ "$work" == "$checkout"/unified_4090/gomp_campaign/run_* && -d "$work" ]] || { echo "Invalid campaign folder"; exit 2; }
@@ -105,9 +120,12 @@ fi
 if (( visual_v3 )); then
     "$PYTHON" "$checkout/isaac/visual_v3_overlay.py" "$code/RAL_Isaac/scripts"
 fi
-if [[ -n "$campaign_dir" ]]; then
+if [[ -n "$campaign_dir" || -n "$recovery_bank" ]]; then
     "$PYTHON" "$checkout/isaac/gomp_campaign_overlay.py" "$code/RAL_Isaac/scripts" \
         "$checkout/isaac/reports/vector_benchmark/run_20261211T151219_unx6S3/reference/depth_calibration.json"
+fi
+if [[ -n "$recovery_bank" ]]; then
+    "$PYTHON" "$checkout/isaac/ral_ppo_overlay.py" "$code/RAL_Isaac/scripts"
 fi
 if (( visual_pilot )); then
     # The archived 512-world result qualifies basic control only; it does
@@ -241,6 +259,10 @@ set +e
 rc=${PIPESTATUS[0]}
 set -e
 cleanup_monitor
+if [[ -n "$recovery_bank" ]]; then
+    echo "Visual PPO run: $run"
+    exit "$rc"
+fi
 "$PYTHON" "$checkout/isaac/seed_pilot_audit.py" "$out" > "$run/seed_pilot_report.json"
 echo "Report: $run/seed_pilot_report.json"
 exit "$rc"
