@@ -11,7 +11,7 @@ cd "$checkout"
 dest="isaac/reports/live_visual_ppo/$(basename "$run")"
 mkdir -p "$dest"
 shopt -s nullglob
-for f in "$run"/training_progress.json "$run"/ppo_config.json "$run"/ppo_error.json "$run"/start_*.json; do [[ ! -f "$f" ]] || cp "$f" "$dest/";done
+for f in "$run"/training_progress.json "$run"/ppo_config.json "$run"/renderer_qualification.json "$run"/ppo_error.json "$run"/start_*.json; do [[ ! -f "$f" ]] || cp "$f" "$dest/";done
 for f in "$run"/updates/update_*.json; do mkdir -p "$dest/updates";cp "$f" "$dest/updates/";done
 for f in "$run"/dataset/fatal.json "$run"/dataset/summary.json "$run"/dataset/live_progress.json "$run"/dataset/collection_config.json "$run"/dataset/joint_ik_model_check.json; do [[ ! -f "$f" ]] || cp "$f" "$dest/";done
 for d in "$run"/dataset/ppo_episodes/update_*; do
