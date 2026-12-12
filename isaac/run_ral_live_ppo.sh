@@ -23,6 +23,7 @@ source "$platform/scripts/common.sh"
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 export PYTHONPATH="$checkout/isaac:${PYTHONPATH:-}"
 export SRNEW_ROOT="$ROOT"
+"$PYTHON" "$checkout/isaac/ral_live_visual_ppo.py"
 "$PYTHON" "$checkout/isaac/ral_prepare_recovery.py" "$campaign" --fit
 bank="$campaign/recovery_training_bank.json"
 objects="$("$PYTHON" -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))["objects"]))' "$bank")"
