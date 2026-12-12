@@ -17,6 +17,7 @@ campaign_dir=""
 recovery_bank=""
 ppo_updates=10
 ppo_horizon=120
+ppo_verify_worlds=16
 candidate_policy=vertical
 min_down=0
 for arg in "$@"; do
@@ -35,6 +36,7 @@ for arg in "$@"; do
         --recovery-bank=*) recovery_bank="${arg#*=}" ;;
         --ppo-updates=*) ppo_updates="${arg#*=}" ;;
         --ppo-horizon=*) ppo_horizon="${arg#*=}" ;;
+        --ppo-verify-worlds=*) ppo_verify_worlds="${arg#*=}" ;;
         *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot | --visual-pilot-v2 [--worlds=8|16] | --visual-pilot-v3 [--worlds=8|16] [--rounds=5..120]]"; exit 2 ;;
     esac
 done
@@ -45,7 +47,11 @@ if [[ -n "$requested_rounds" ]]; then
     (( rounds>=5 && rounds<=120 )) || { echo 'V3 rounds must be 5..120'; exit 2; }
 fi
 if (( visual_v2 )); then
-    [[ "$worlds" == 8 || "$worlds" == 16 ]] || { echo 'v2 permits 8 or 16 worlds only'; exit 2; }
+    if [[ -n "$recovery_bank" ]]; then
+        [[ "$worlds" =~ ^(8|16|64|128|256|512)$ ]] || { echo "Unsupported PPO world count"; exit 2; }
+    else
+        [[ "$worlds" == 8 || "$worlds" == 16 ]] || { echo "v2 permits 8 or 16 worlds only"; exit 2; }
+    fi
     executor_args=(--ral-dls-v4 --ral-visual-v2)
     if (( visual_v3 )); then executor_args+=(--ral-visual-v3); fi
 elif [[ "$worlds" != 8 ]]; then
@@ -62,12 +68,14 @@ if [[ -n "$requested_objects" ]]; then
     (( ${#objects[@]}<=worlds )) || { echo 'Too many distinct objects'; exit 2; }
 fi
 if [[ -n "$recovery_bank" ]]; then
-    (( visual_v3 )) && [[ "$worlds" == 8 && -z "$campaign_dir" ]] || { echo 'Recovery requires isolated eight-world V3'; exit 2; }
+    (( visual_v3 )) && [[ -z "$campaign_dir" ]] || { echo "Recovery requires isolated V3"; exit 2; }
     recovery_bank="$(realpath "$recovery_bank")"
     [[ -f "$recovery_bank" ]] || exit 2
     [[ "$ppo_updates" =~ ^[1-9][0-9]*$ && "$ppo_horizon" =~ ^[1-9][0-9]*$ ]] || exit 2
     (( ppo_updates<=1000 && ppo_horizon>=10 && ppo_horizon<=300 )) || exit 2
-    executor_args+=(--ral-recovery-bank "$recovery_bank" --ral-ppo-updates "$ppo_updates" --ral-ppo-horizon "$ppo_horizon")
+    [[ "$ppo_verify_worlds" =~ ^[1-9][0-9]*$ ]] && (( ppo_verify_worlds<=32 && ppo_verify_worlds<=worlds )) || exit 2
+    (( ppo_verify_worlds>=${#objects[@]} )) || { echo "Need one native camera world per object"; exit 2; }
+    executor_args+=(--ral-recovery-bank "$recovery_bank" --ral-ppo-updates "$ppo_updates" --ral-ppo-horizon "$ppo_horizon" --ral-ppo-verify-worlds "$ppo_verify_worlds")
 fi
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 platform="${SRNEW_ROOT:-$(dirname -- "$checkout")}"
