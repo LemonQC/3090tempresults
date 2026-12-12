@@ -8,6 +8,51 @@ import sys
 from pathlib import Path
 from seed_pilot_overlay import replace_once
 
+def audit_scale_guards(source_text):
+    """Exercise the actual generated startup predicates without importing Isaac."""
+    from types import SimpleNamespace
+    tree=ast.parse(source_text)
+    messages=("Live PPO requires a bounded V3 scene", "Scene world count exceeds",
+              "Visual v2 is restricted", "Visual v3 requires",
+              "DLS v4 is restricted", "Seed-guided pilot requires",
+              "GOMP dynamics requires", "Joint IK requires",
+              "One reserved native-camera world per PPO asset")
+    predicates={}
+    joint=None
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Assign) and any(isinstance(x,ast.Name) and x.id=="joint_collection_pilot" for x in node.targets):
+            joint=node.value
+        if not isinstance(node,ast.If):continue
+        for stmt in node.body:
+            if isinstance(stmt,ast.Raise) and isinstance(stmt.exc,ast.Call) and stmt.exc.args:
+                arg=stmt.exc.args[0]
+                if isinstance(arg,ast.Constant) and isinstance(arg.value,str):
+                    for key in messages:
+                        if arg.value.startswith(key):predicates[key]=node.test
+    if joint is None or set(predicates)!=set(messages):
+        raise RuntimeError("Generated startup scale audit could not locate all guards: "+str(set(messages)-set(predicates)))
+    def evaluate(expr,scope):
+        return eval(compile(ast.fix_missing_locations(ast.Expression(expr)),"<scale-guard>","eval"),{},scope)
+    def check(n,verify=8,ppo=True,asset_count=4):
+        a=SimpleNamespace(num_envs=n,ral_ppo_verify_worlds=verify,
+            ral_recovery_bank=Path(__file__) if ppo else None,ral_ppo_updates=100,ral_ppo_horizon=120,
+            ral_visual_v3=True,ral_visual_v2=True,ral_dls_v4=True,seed_guided_pilot=True,
+            case_envs=0,rounds=5,grasp_controller="joint",robot_dynamics="gomp",
+            replay_spec=None,candidate_replay=None,regression_file=None,positive_replay=None,
+            from_positive=None,first_positive=False,seed_first=False,online=False,resume=False,
+            collection_reset=False,reverse_per_positive=0,drop_mode="support",archive_mode="labeled",
+            joint_gravity_comp=False,jaw_effort=35.)
+        scope=dict(a=a,source=Path("robot.urdf"),ids=list(range(asset_count)))
+        scope["joint_collection_pilot"]=evaluate(joint,scope)
+        return [key for key in messages if evaluate(predicates[key],scope)]
+    for n in (8,16,64,128,256,512):
+        if check(n):raise RuntimeError(f"Generated PPO startup guard rejects {n} worlds: {check(n)}")
+    for args in ((513,), (512,33), (8,9), (512,8,False), (512,2,True,4)):
+        if not check(*args):raise RuntimeError(f"Generated startup guard admitted invalid size: {args}")
+    if check(8,ppo=False) or check(16,ppo=False):
+        raise RuntimeError("Existing V3 collection scale regressed")
+    print("PASS generated PPO/collector startup guards: 8..512 PPO, bounded camera subset, ordinary V3 unchanged",flush=True)
+
 def apply(folder):
     cp=folder/"ral_isaac_state_collect.py"
     bp=folder/"ral_isaac_state_bank.py"
@@ -65,6 +110,7 @@ def apply(folder):
         '                    support_peak.copy_(torch.maximum(support_peak,guard.support_forces()))',
         "live manipulation support witness")
     ast.parse(c);ast.parse(b)
+    audit_scale_guards(c)
     cp.write_text(c);bp.write_text(b)
 
 if __name__=="__main__":apply(Path(sys.argv[1]))
