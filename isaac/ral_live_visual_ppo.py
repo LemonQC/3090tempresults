@@ -167,8 +167,9 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,
         p,m,pr,priv,latent,old_log,old_v,reward,valid,done=[torch.stack(storage[k]) for k in
             ("points","mask","prop","priv","latent","log","value","reward","valid","done")]
         adv=torch.zeros_like(reward);last=torch.zeros(n,device=device)
-        for k in reversed(range(horizon)):
-            nxt=old_v[k+1] if k+1<horizon else torch.zeros_like(last)
+        steps=len(reward)
+        for k in reversed(range(steps)):
+            nxt=old_v[k+1] if k+1<steps else torch.zeros_like(last)
             nonterminal=(~done[k]).float()
             delta=reward[k]+.99*nxt*nonterminal-old_v[k]
             last=(delta+.99*.95*nonterminal*last)*valid[k].float()
@@ -258,13 +259,15 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,
                     storage[name].append(val.clone())
                 returns+=rew;length+=live.long();alive=new
                 executed=int(live.sum());active_count+=executed
+                if not bool(alive.any()):
+                    print("RAL_PPO_ROLLOUT",update,k+1,horizon,"all worlds terminated",flush=True)
+                    break
                 if (k+1)%10==0:
                     progress(root,phase="rollout",completed_updates=completed,planned_updates=updates,environment_steps=total_steps+active_count)
                     print("RAL_PPO_ROLLOUT",update,k+1,horizon,"active",int(alive.sum()),flush=True)
             # Grasp from the *live* manipulated endpoint. Return to the
             # calibrated observation pose without resetting the object.
             progress(root,phase="evaluation",completed_updates=completed,planned_updates=updates,environment_steps=total_steps+active_count)
-            end_pose=world_pose().clone()
             now,qq,_=ctl.tcp_pose()
             high=now.clone();high[:,2]=torch.maximum(high[:,2],torch.full_like(high[:,2],.28))
             alive,_=grasp_phase("ppo_withdraw",high,qq,alive,80)
@@ -302,7 +305,14 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,
                 continuous_first_rank_successes=sum(physical_label(r)==1 and r.get("first_success_rank")==1 and r["success_evidence"].get("initial_state_reused") is True for r in records),
                 scope="Training recoveries, not held-out evaluation; subsequent candidate restores explicitly recorded."))
             progress(root,phase="optimization",completed_updates=completed,planned_updates=updates,environment_steps=total_steps+active_count)
+            before_params=torch.cat([p.detach().flatten() for p in model.parameters()])
             loss,used=refit(storage)
+            after_params=torch.cat([p.detach().flatten() for p in model.parameters()])
+            parameter_change=float((after_params-before_params).norm())
+            if not math.isfinite(parameter_change) or parameter_change<=0:
+                raise RuntimeError("No finite PPO parameter update")
+            write(folder/"optimizer_evidence.json",dict(parameter_l2_change=parameter_change,actual_transitions=used,
+                policy_loss=loss[0],value_loss=loss[1],base_gaussian_entropy=loss[2]))
             if used!=active_count:raise RuntimeError("PPO transition accounting mismatch")
             total_steps+=used
             elapsed=time.monotonic()-started
@@ -320,3 +330,29 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,
         write(root/"ppo_error.json",dict(traceback=traceback.format_exc()))
         progress(root,phase="failed",completed_updates=completed,planned_updates=updates,environment_steps=total_steps)
         raise
+
+def self_test():
+    """Actual PyTorch gradient and action-contract smoke test, no simulated metrics."""
+    torch.manual_seed(309173)
+    model=VisualActorCritic()
+    pc=torch.randn(8,512,3)*.03+torch.tensor([.54,0.,.15])
+    mask=torch.ones((8,512),dtype=torch.bool)
+    prop=torch.zeros(8,18);priv=torch.zeros(8,31)
+    opt=torch.optim.Adam(model.parameters(),lr=3e-4)
+    with torch.no_grad():
+        dist=model.distribution(pc,mask,prop);z=dist.sample()
+        old=model.log_prob(dist,z)
+        value=model.value(priv)
+    dist=model.distribution(pc,mask,prop)
+    ratio=(model.log_prob(dist,z)-old).exp()
+    assert torch.allclose(ratio,torch.ones_like(ratio),atol=1e-6)
+    a=MotionContract().decode(z.tanh())
+    assert bool((a[:,:3].norm(dim=1)<=.010001).all() and (a[:,3:].norm(dim=1)<=.030001).all())
+    loss=-model.log_prob(dist,z).mean()+.5*(model.value(priv)-1).square().mean()
+    before=torch.cat([p.detach().flatten() for p in model.parameters()])
+    opt.zero_grad();loss.backward();opt.step()
+    after=torch.cat([p.detach().flatten() for p in model.parameters()])
+    assert bool(torch.isfinite(after).all()) and float((after-before).norm())>0
+    print("PASS visual actor/critic, squashed action log probability, actual optimizer parameter update (CPU regression only)",flush=True)
+
+if __name__=="__main__":self_test()
