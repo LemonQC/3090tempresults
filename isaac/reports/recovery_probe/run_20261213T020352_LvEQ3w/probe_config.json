@@ -1,0 +1,21 @@
+{
+  "protocol": "ral_matched_short_probe_v1",
+  "rounds": 8,
+  "worlds": 8,
+  "source_bank_sha256": "dddd1e5582184339faef3470de13ef11e27e6bce32b40fce23ac0b38cd72800c",
+  "assets": [
+    "gomp_seen_008",
+    "gomp_seen_048",
+    "gomp_seen_050",
+    "gomp_seen_064"
+  ],
+  "direct_and_intervention_same_seed": true,
+  "scope": "Discovery, not PPO; matched initial state, no equal-duration idle control.",
+  "directions": [
+    "+x",
+    "-x",
+    "+y",
+    "-y"
+  ],
+  "short_travel_variants": 2
+}

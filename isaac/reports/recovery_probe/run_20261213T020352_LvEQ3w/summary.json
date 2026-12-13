@@ -1,0 +1,22 @@
+{
+  "status": "PAIRED_PROBE_COMPLETE",
+  "rounds": 8,
+  "counts": {
+    "scheduled": 64,
+    "direct_replay": 63,
+    "matched_replay": 18,
+    "direct_A": 4,
+    "direct_D": 18,
+    "direct_U": 42,
+    "precontact": 18,
+    "safe_endpoint": 17,
+    "contact": 18,
+    "motion": 18,
+    "post_A": 0,
+    "post_D": 1,
+    "post_U": 63,
+    "recovery": 0,
+    "continuous": 0
+  },
+  "formal_ready": false
+}

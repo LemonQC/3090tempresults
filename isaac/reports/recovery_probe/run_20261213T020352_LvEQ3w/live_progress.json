@@ -1,0 +1,11 @@
+{
+  "round": 7,
+  "batch": "intervention_0007",
+  "stage": "candidate_complete",
+  "physics_world_steps": 366528,
+  "candidate_attempts": 234,
+  "wall_time": 1797128384.6180778,
+  "candidate": 9,
+  "seconds": 1.05,
+  "positive_so_far": 0
+}
