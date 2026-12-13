@@ -62,11 +62,14 @@ def apply(folder):
         'p.add_argument("--ral-ppo-updates",type=int,default=10)\n'
         'p.add_argument("--ral-ppo-horizon",type=int,default=120)\n'
         'p.add_argument("--ral-ppo-verify-worlds",type=int,default=16)\n'
+        'p.add_argument("--ral-probe-rounds",type=int,default=0)\n'
         'AppLauncher.add_app_launcher_args(p)',"live PPO CLI")
     c=replace_once(c,'a.out.mkdir(parents=True,exist_ok=True)',
         'a.out.mkdir(parents=True,exist_ok=True)\n'
         'if a.ral_recovery_bank is not None and (not a.ral_visual_v3 or a.num_envs not in (8,16,64,128,256,512) or not 1<=a.ral_ppo_verify_worlds<=min(32,a.num_envs) or a.case_envs!=0 or not a.ral_recovery_bank.is_file() or not 1<=a.ral_ppo_updates<=1000 or not 10<=a.ral_ppo_horizon<=300):\n'
-        '    raise ValueError("Live PPO requires a bounded V3 scene, qualified D bank, 1..1000 updates, 10..300 horizon")',
+        '    raise ValueError("Live PPO requires a bounded V3 scene, qualified D bank, 1..1000 updates, 10..300 horizon")\n'
+        'if a.ral_probe_rounds and (a.ral_recovery_bank is None or a.num_envs not in (8,16) or a.ral_ppo_verify_worlds!=a.num_envs or not 1<=a.ral_probe_rounds<=16):\n'
+        '    raise ValueError("Paired probe requires 8/16 native-camera worlds and 1..16 rounds")',
         "PPO bounded integration guard")
     # Only this explicit PPO branch permits the expanded scene. Preserve
     # all other V3 collection safeguards and the original native physics.
@@ -95,6 +98,11 @@ def apply(folder):
     # outer collector's no_grad decorator is overridden only for PPO update.
     b=replace_once(b,'    try:\n        if a.from_positive:return from_positive_collect()',
         '    try:\n'
+        '        if a.ral_probe_rounds:\n'
+        '            from ral_paired_recovery_probe import run as run_probe\n'
+        '            return run_probe(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,\n'
+        '                reset,wait_settled,world_pose,local_pose,clearance,bounds,stable,physics,jaw,\n'
+        '                grasp_phase,evaluate,snapshot,support_peak,write,stats,progress_context,case)\n'
         '        if a.ral_recovery_bank is not None:\n'
         '            from ral_live_visual_ppo import run as run_visual_ppo\n'
         '            return run_visual_ppo(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,\n'
@@ -109,6 +117,21 @@ def apply(folder):
         '                if a.ral_recovery_bank is not None:\n'
         '                    support_peak.copy_(torch.maximum(support_peak,guard.support_forces()))',
         "live manipulation support witness")
+    # Probe recording hooks are inactive in both ordinary V3 and live PPO.
+    b=replace_once(b,'    case=CaseVideo(a,sim,cameras,envs,rows,dt)',
+        '    case=CaseVideo(a,sim,cameras,envs,rows,dt)\n'
+        '    if a.ral_probe_rounds:\n'
+        '        from ral_paired_probe_video import ProbeVideo\n'
+        '        case=ProbeVideo(a,sim,cameras,envs,rows,dt,robot,ctl,o,contract_hash,stats)',
+        "explicit probe video bridge")
+    b=replace_once(b,'            case.mark(f"candidate {k+1}: physical execution")',
+        '            if a.ral_probe_rounds and k==0:case.bind_endpoint(snap,want,reused)\n'
+        '            case.mark(f"candidate {k+1}: physical execution")',
+        "bind first uninterrupted grasp")
+    b=replace_once(b,'            if a.first_positive and any(w is not None for w in wins):break',
+        '            if a.ral_probe_rounds and k==0:case.finish_first(snap,obs,trials,wins,options,source_support,reused)\n'
+        '            if a.first_positive and any(w is not None for w in wins):break',
+        "publish only verified continuous first-attempt video")
     ast.parse(c);ast.parse(b)
     audit_scale_guards(c)
     cp.write_text(c);bp.write_text(b)
