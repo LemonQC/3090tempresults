@@ -1,0 +1,7 @@
+{
+  "parameter_l2_change": 0.6053245663642883,
+  "actual_transitions": 31112,
+  "policy_loss": 0.006934662460182273,
+  "value_loss": 0.002903318549334606,
+  "base_gaussian_entropy": 5.068585210159177
+}

@@ -1,0 +1,8 @@
+{
+  "protocol": "ral_visual_ppo_progress_v1",
+  "phase": "complete",
+  "completed_updates": 100,
+  "planned_updates": 100,
+  "environment_steps": 3383460,
+  "unix_s": 1797062411.042468
+}

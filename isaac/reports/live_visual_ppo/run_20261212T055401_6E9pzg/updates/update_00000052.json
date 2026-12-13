@@ -1,0 +1,17 @@
+{
+  "protocol": "ral_visual_ppo_progress_v1",
+  "update": 52,
+  "planned_updates": 100,
+  "environment_steps": 1885142,
+  "unix_s": 1797059189.2636762,
+  "environment_steps_s": 469.2427374907787,
+  "mean_episode_return": -1.5737625360488892,
+  "mean_episode_length_steps": 117.16319274902344,
+  "policy_loss": 0.006493598710056342,
+  "value_loss": 0.011817584360180648,
+  "entropy": 5.474577556956898,
+  "physical_successes": 0,
+  "physical_tasks": 8,
+  "recovery_successes": 0,
+  "recovery_tasks": 8
+}
