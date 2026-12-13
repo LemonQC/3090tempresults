@@ -141,7 +141,7 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
             parents=[rec["state_id"] for rec in selected]
             seed=a.seed+1000+r
             ready,settle,replay_log=replay(pose,joints,all_worlds)
-            direct,initial=verify(folder/"direct",ready,"probe_direct",parents,seed,settle)
+            direct,initial=verify(folder/f"direct_{r:04d}",ready,"probe_direct",parents,seed,settle)
             # Only fresh, fully qualified direct D is a hard start.
             dmask=torch.tensor([i in direct and physical_label(direct[i])==0 for i in range(n)],device=device,dtype=torch.bool)
             ready2,settle2,matched=replay(initial["pose"],initial["joints"],dmask)
@@ -187,7 +187,7 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
                 case.discard("No safe lasting contact-induced change")
             # Even unchanged safe endpoints are evaluated; they are
             # useful for measuring baseline repeatability, but NOT motion wins.
-            post,_=verify(folder/"intervention",settled,"probe_intervention",
+            post,_=verify(folder/f"intervention_{r:04d}",settled,"probe_intervention",
                 [direct[i]["state_id"] if i in direct else None for i in range(n)],seed,settle3)
             case.close()
             ledger=[]
@@ -221,6 +221,10 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
         save_progress(a.ral_probe_rounds,"COMPLETE")
         write(a.out/"summary.json",dict(status="PAIRED_PROBE_COMPLETE",rounds=a.ral_probe_rounds,counts=dict(totals),formal_ready=False))
         return 0
+    except BaseException:
+        completed=len(list((a.out/"paired_probes").glob("round_*/pair_ledger.json")))
+        save_progress(completed,"FAILED")
+        raise
     finally:
         case.track_contact=False
         case.close()
