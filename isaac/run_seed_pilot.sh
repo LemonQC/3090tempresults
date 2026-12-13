@@ -18,6 +18,7 @@ recovery_bank=""
 ppo_updates=10
 ppo_horizon=120
 ppo_verify_worlds=16
+probe_rounds=0
 candidate_policy=vertical
 min_down=0
 for arg in "$@"; do
@@ -37,6 +38,7 @@ for arg in "$@"; do
         --ppo-updates=*) ppo_updates="${arg#*=}" ;;
         --ppo-horizon=*) ppo_horizon="${arg#*=}" ;;
         --ppo-verify-worlds=*) ppo_verify_worlds="${arg#*=}" ;;
+        --probe-rounds=*) probe_rounds="${arg#*=}" ;;
         *) echo "Usage: bash isaac/run_seed_pilot.sh [--install-deps] [--preflight-only] [--dls-v4] [--visual-pilot | --visual-pilot-v2 [--worlds=8|16] | --visual-pilot-v3 [--worlds=8|16] [--rounds=5..120]]"; exit 2 ;;
     esac
 done
@@ -77,6 +79,12 @@ if [[ -n "$recovery_bank" ]]; then
     (( ppo_verify_worlds>=${#objects[@]} )) || { echo "Need one native camera world per object"; exit 2; }
     executor_args+=(--ral-recovery-bank "$recovery_bank" --ral-ppo-updates "$ppo_updates" --ral-ppo-horizon "$ppo_horizon" --ral-ppo-verify-worlds "$ppo_verify_worlds")
 fi
+[[ "$probe_rounds" =~ ^[0-9]{1,2}$ ]] || exit 2
+probe_rounds=$((10#$probe_rounds))
+if (( probe_rounds )); then
+    [[ -n "$recovery_bank" && "$worlds" =~ ^(8|16)$ && "$ppo_verify_worlds" == "$worlds" ]] && (( probe_rounds<=16 )) || { echo 'Paired probe requires 8/16 native-camera worlds, 1..16 rounds and verified D bank'; exit 2; }
+    executor_args+=(--ral-probe-rounds "$probe_rounds")
+fi
 checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 platform="${SRNEW_ROOT:-$(dirname -- "$checkout")}"
 revision=dc3d2ad96f1fd8f30e1d951ef7cd81fba12caaba
@@ -107,6 +115,7 @@ fi
 git -C "$checkout" cat-file -e "$revision^{commit}"
 work="$checkout/unified_4090/seed_pilot"
 if [[ -n "$recovery_bank" ]]; then work="$checkout/unified_4090/visual_ppo"; fi
+if (( probe_rounds )); then work="$checkout/unified_4090/recovery_probe"; fi
 if [[ -n "$campaign_dir" ]]; then
     work="$(realpath "$campaign_dir")"
     [[ "$work" == "$checkout"/unified_4090/gomp_campaign/run_* && -d "$work" ]] || { echo "Invalid campaign folder"; exit 2; }
@@ -116,7 +125,7 @@ run="$(mktemp -d "$work/run_$(date -u +%Y%m%dT%H%M%S)_XXXXXX")"
 code="$run/code"
 out="$run/dataset"
 mkdir -p "$code" "$out"
-if [[ -n "$recovery_bank" ]]; then
+if [[ -n "$recovery_bank" ]] && (( ! probe_rounds )); then
     "$PYTHON" - "$run" "$ppo_updates" <<'PY'
 import sys
 from ral_ppo_progress import progress
@@ -274,6 +283,10 @@ set +e
 rc=${PIPESTATUS[0]}
 set -e
 cleanup_monitor
+if (( probe_rounds )); then
+    echo "Paired recovery probe run: $run"
+    exit "$rc"
+fi
 if [[ -n "$recovery_bank" ]]; then
     "$PYTHON" - "$run" "$rc" <<'PY'
 import sys,json
