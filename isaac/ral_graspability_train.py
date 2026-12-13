@@ -6,7 +6,7 @@ supervised model for the fixed-home-pose validation protocol, NOT PPO.
 Unknown states, uncommitted batches, and unseen objects are never labels.
 """
 import argparse
-from collections import Counter
+from collections import Counter,defaultdict
 import hashlib
 import json
 import math
@@ -18,7 +18,7 @@ import numpy as np
 import torch
 from torch import nn
 from ral_depth_observation import DepthCalibration,DepthObservation
-from ral_gomp_split import split,validation_ids
+from ral_gomp_split import split,validation_ids,sha
 
 ROOT=Path(__file__).resolve().parent
 PROOF=ROOT/"reports/vector_benchmark/run_20261211T151219_unx6S3/reference"
@@ -111,7 +111,7 @@ def read_sample(root,state,calib,adapter):
         raise ValueError("Invalid external depth")
     return sample["points_base_m"][0],sample["point_valid"][0]
 
-def load_dataset(campaign):
+def load_dataset(campaign,ppo_runs=()):
     d=split();allowed={o["object_id"]:o["source_sha256"] for o in d["objects"] if o["split"]=="seen"}
     holdout=validation_ids()
     proof=read(PROOF/"reference_metrics.json")
@@ -122,6 +122,8 @@ def load_dataset(campaign):
         focus_z_range_m=proof["sampling"]["focus_z_range_m"])
     sets={"train":[],"validation":[]}
     skipped=Counter();labels=Counter();objects=Counter();seen_states=set()
+    source_records={}
+    endpoint_reports=[]
     for run in sorted(campaign.glob("run_*/dataset")):
         cp=run/"collection_config.json"
         if not cp.is_file():continue
@@ -137,14 +139,102 @@ def load_dataset(campaign):
                 seen_states.add(s["state_id"])
                 labels[s["label"]]+=1;objects[oid]+=1
                 label=physical_label(s)
+                source_records[s["state_id"]]=(oid,label)
                 if label is None:
                     skipped["unknown_or_insufficient_evidence"]+=1;continue
                 try:points,mask=read_sample(run,s,cal,adapter)
                 except (OSError,ValueError,KeyError,StopIteration) as exc:
                     skipped[str(exc)[:160]]+=1;continue
                 key="validation" if oid in holdout else "train"
-                sets[key].append((points,mask,label,oid,s["state_id"]))
+                sets[key].append((points,mask,label,oid,s["state_id"],s["state_id"]))
+    # Reuse committed PPO endpoint RGB-D. Only actual physical A/D enter
+    # this supervised dataset; reward values, motion-only "success",
+    # unverified worlds and technical failures do not define labels.
+    ppo_root=(campaign.parent.parent/"visual_ppo").resolve()
+    if len(set(Path(p).resolve() for p in ppo_runs))!=len(ppo_runs):
+        raise ValueError("Duplicate PPO run input")
+    for root in ppo_runs:
+        root=Path(root).resolve()
+        if not root.is_relative_to(ppo_root) or root.parent!=ppo_root or not root.name.startswith("run_"):
+            raise ValueError("PPO source must be an isolated local visual_ppo run")
+        run=root/"dataset"
+        config=read(run/"collection_config.json")
+        plan=read(root/"ppo_config.json")
+        progress=read(root/"training_progress.json")
+        mapping=read(run/"world_mapping.json")
+        envs=mapping["env_ids"]
+        if (config.get("campaign_protocol")!="gomp_seen_collection_v1"
+                or config.get("executor_protocol")!="ik_waypoint_pregrasp_dls_v3"
+                or config.get("top_k")!=10 or config.get("reference_camera")!="wrist"
+                or config.get("archive_mode")!="labeled"
+                or config.get("keep_rgbd") is not True
+                or config.get("external_camera_expected")!=read(PROOF/"depth_calibration.json")
+                or plan.get("training_only") is not True
+                or progress.get("protocol")!="ral_visual_ppo_progress_v1"
+                or len(envs)!=plan["worlds"] or len(set(envs))!=len(envs)
+                or len(mapping["objects"])!=len(envs)):
+            raise ValueError("PPO source provenance/physical protocol mismatch: "+str(root))
+        if any(oid not in allowed or oid in holdout for oid in mapping["objects"]):
+            raise ValueError("PPO source contains non-training assets")
+        index={e:i for i,e in enumerate(envs)}
+        local=Counter();per_object=defaultdict(Counter)
+        n=int(progress["completed_updates"])
+        for step in range(1,n+1):
+            marker=root/"updates"/f"update_{step:08d}.json"
+            ep=run/"ppo_episodes"/f"update_{step:05d}"
+            # Never admit a half-written episode or uncommitted optimizer step.
+            update=read(marker)
+            evidence=read(ep/"optimizer_evidence.json")
+            if (update.get("protocol")!="ral_visual_ppo_progress_v1"
+                    or update.get("update")!=step
+                    or not math.isfinite(evidence.get("parameter_l2_change",float("nan")))
+                    or evidence["parameter_l2_change"]<=0):
+                raise ValueError("Invalid committed PPO update: "+str(marker))
+            outcome=read(ep/"ppo_outcome.json")
+            sources=outcome["source_ids"]
+            schedule=outcome.get("scheduled_verification",[True]*len(envs))
+            if any(len(outcome[k])!=len(envs) for k in ("source_ids","safe_endpoint","verified_success")) or len(schedule)!=len(envs):
+                raise ValueError("PPO endpoint accounting mismatch")
+            local["scheduled_verifications"]+=sum(bool(x) for x in schedule)
+            local["physical_successes"]+=int(update.get("physical_successes") or 0)
+            local["motion_recoveries"]+=int(update.get("recovery_successes") or 0) if "genuine_motion_recoveries" in outcome else 0
+            local["continuous_motion_recoveries"]+=int(outcome.get("continuous_first_rank_successes",0)) if "genuine_motion_recoveries" in outcome else 0
+            for s in read(ep/"states.json")["states"]:
+                oid=s["object_id"];sid=s["state_id"];parent=s.get("parent_state_id")
+                i=index[s["env"]]
+                if (oid!=mapping["objects"][i] or oid not in allowed or s["asset_sha256"]!=allowed[oid]
+                        or oid in holdout or sid in seen_states or s.get("source")!="ppo_live_endpoint"
+                        or parent!=sources[i] or source_records.get(parent)!=(oid,0)
+                        or not schedule[i] or not outcome["safe_endpoint"][i]):
+                    raise ValueError("Invalid PPO endpoint identity: "+sid)
+                seen_states.add(sid);labels[s["label"]]+=1;objects[oid]+=1
+                local["observed_endpoints"]+=1
+                label=physical_label(s)
+                if label is None:
+                    skipped["ppo_unknown_or_insufficient_evidence"]+=1;local["U"]+=1;per_object[oid]["U"]+=1
+                    continue
+                tag="A" if label else "D"
+                local[tag]+=1;per_object[oid][tag]+=1
+                if label==1 and not outcome["verified_success"][i]:
+                    raise ValueError("Physical label contradicts PPO outcome")
+                try:points,mask=read_sample(run,s,cal,adapter)
+                except (OSError,ValueError,KeyError,StopIteration) as exc:
+                    skipped["ppo_archive:"+str(exc)[:140]]+=1;local["archive_rejected"]+=1;continue
+                # Entire descendant lineage belongs to training, never to the
+                # internal object-disjoint validation split.
+                sets["train"].append((points,mask,label,oid,sid,parent))
+                local["admitted_"+tag]+=1
+        endpoint_reports.append(dict(run=root.name,committed_updates=n,counts=dict(local),
+                                     objects={k:dict(v) for k,v in sorted(per_object.items())}))
+    paired={}
+    lineages={}
+    for name,rows in sets.items():
+        by_obj=defaultdict(Counter)
+        for r in rows:by_obj[r[3]]["A" if r[2] else "D"]+=1
+        paired[name]={k:dict(v) for k,v in sorted(by_obj.items()) if v["A"] and v["D"]}
+        lineages[name]={str(c):len({r[5] for r in rows if r[2]==c}) for c in (0,1)}
     return sets,dict(raw_labels=dict(labels),objects_with_stable_states=dict(objects),rejected=dict(skipped),
+                     ppo_sources=endpoint_reports,paired_object_labels=paired,lineages_by_class=lineages,
                      validation_ids=sorted(holdout),calibration=read(PROOF/"depth_calibration.json"),
                      sampling=proof["sampling"],crop_min=proof["crop_min"],crop_max=proof["crop_max"])
 
@@ -168,10 +258,10 @@ def metrics(model,batch):
                 balanced_accuracy=.5*(tpr+tnr),sensitivity=tpr,specificity=tnr,auroc=auc,
                 n=len(y),positive=int(pos.sum()),bounded_negative=int(neg.sum()))
 
-def train(campaign,epochs=20,device="cpu",exploratory=False):
+def train(campaign,epochs=20,device="cpu",exploratory=False,ppo_runs=(),output_dir=None):
     torch.set_num_threads(2)
     torch.manual_seed(309072)
-    data,report=load_dataset(campaign)
+    data,report=load_dataset(campaign,ppo_runs)
     count={k:{str(c):sum(r[2]==c for r in v) for c in (0,1)} for k,v in data.items()}
     coverage={k:{str(c):len({r[3] for r in v if r[2]==c}) for c in (0,1)} for k,v in data.items()}
     report.update(protocol="ral_home_graspability_pointnet_v1",class_counts=count,
@@ -179,8 +269,10 @@ def train(campaign,epochs=20,device="cpu",exploratory=False):
     minimum_validation=2 if exploratory else 3
     report.update(exploratory=exploratory,minimum_validation_per_class=minimum_validation)
     enough=all(count["train"][str(c)]>=12 and coverage["train"][str(c)]>=2 and count["validation"][str(c)]>=minimum_validation for c in (0,1))
-    out=campaign/"graspability_training.json"
-    live=campaign/"graspability_live.json"
+    output_dir=campaign if output_dir is None else Path(output_dir)
+    output_dir.mkdir(parents=True,exist_ok=True)
+    out=output_dir/"graspability_training.json"
+    live=output_dir/"graspability_live.json"
     if not enough:
         report.update(status="WAITING_FOR_PHYSICAL_A_D",minimum_train_per_class=12,
                       minimum_train_objects_per_class=2,minimum_validation_per_class=minimum_validation)
@@ -191,7 +283,15 @@ def train(campaign,epochs=20,device="cpu",exploratory=False):
     train_batch=pack(data["train"],device);val=pack(data["validation"],device)
     model=GraspabilityPointNet().to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001)
-    loss_fn=nn.BCEWithLogitsLoss()
+    loss_fn=nn.BCEWithLogitsLoss(reduction="none")
+    # Repeated descendants of one initial state must not dominate the fit.
+    # Equal mass per class and per lineage within that class; preserve
+    # conflicting physical observations rather than inventing deterministic labels.
+    groups=Counter((r[2],r[5]) for r in data["train"])
+    lineage_counts=Counter(k[0] for k in groups)
+    weights=torch.tensor([1./(lineage_counts[r[2]]*groups[(r[2],r[5])]) for r in data["train"]],device=device)
+    weights=weights/weights.mean()
+    report["training_weighting"]="class-balanced, then equal total weight per source lineage within class"
     # Refit on the growing immutable bank rather than replaying an optimizer
     # trained against a stale data distribution. Never use unseen to tune.
     generator=torch.Generator().manual_seed(309072)
@@ -204,7 +304,7 @@ def train(campaign,epochs=20,device="cpu",exploratory=False):
         for ix in index.split(64):
             p,m,y=(v[ix] for v in train_batch)
             opt.zero_grad(set_to_none=True)
-            loss=loss_fn(model(p,m),y)
+            loss=(loss_fn(model(p,m),y)*weights[ix]).mean()
             loss.backward();opt.step();losses.append(float(loss))
         model.eval()
         score=metrics(model,val)
@@ -217,8 +317,8 @@ def train(campaign,epochs=20,device="cpu",exploratory=False):
     result=metrics(model,val)
     ids=sorted(r[4] for v in data.values() for r in v)
     digest=hashlib.sha256("\n".join(ids).encode()).hexdigest()
-    tmp=campaign/"graspability_model.tmp"
-    dest=campaign/"graspability_model.pt"
+    tmp=output_dir/"graspability_model.tmp"
+    dest=output_dir/"graspability_model.pt"
     torch.save(dict(protocol="ral_home_graspability_pointnet_v1",state_dict=best,
         data_sha256=digest,observation_contract=report,validation=result,
         qualified_for_ppo=False),tmp)
@@ -235,6 +335,9 @@ if __name__=="__main__":
     p.add_argument("campaign",type=Path);p.add_argument("--epochs",type=int,default=20)
     p.add_argument("--device",choices=("cpu","cuda:0"),default="cpu")
     p.add_argument("--exploratory",action="store_true",help="Allow a 2-per-class internal validation pilot; never qualify the model for PPO/deployment from that tiny split")
+    p.add_argument("--ppo-run",type=Path,action="append",default=[],help="Admit actual committed PPO endpoint A/D from this isolated run")
+    p.add_argument("--output-dir",type=Path,help="Separate refit report and checkpoint directory")
     a=p.parse_args()
     if not 1<=a.epochs<=100:raise ValueError("Invalid epochs")
-    train(a.campaign.resolve(),a.epochs,a.device,a.exploratory)
+    if a.ppo_run and a.output_dir is None:p.error("Use a separate --output-dir for cumulative PPO experience refits")
+    train(a.campaign.resolve(),a.epochs,a.device,a.exploratory,a.ppo_run,a.output_dir)
