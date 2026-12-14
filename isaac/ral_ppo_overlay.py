@@ -132,6 +132,24 @@ def apply(folder):
         '            if a.ral_probe_rounds and k==0:case.finish_first(snap,obs,trials,wins,options,source_support,reused)\n'
         '            if a.first_positive and any(w is not None for w in wins):break',
         "publish only verified continuous first-attempt video")
+    # Diagnostic-only fixed candidates supplied per world, in current world
+    # coordinates. Preserve the historical single-world replay API.
+    b=replace_once(b,'''        if regression_candidate is not None:
+            if n!=1:raise RuntimeError("Regression must use exactly one world")
+            recorded=regression_candidate if isinstance(regression_candidate,list) else [regression_candidate]
+            options=[recorded] if bool(valid[0]) else [[]]''',
+        '''        if regression_candidate is not None:
+            if isinstance(regression_candidate,dict) and "calibration_per_world" in regression_candidate:
+                import os
+                if not a.ral_probe_rounds or os.environ.get("RAL_RECOVERY_DIAGNOSTIC_MODE")!="calibration":
+                    raise RuntimeError("Batched fixed candidates are diagnostic-only")
+                recorded=regression_candidate["calibration_per_world"]
+                if len(recorded)!=n:raise RuntimeError("Fixed candidate batch mismatch")
+                options=[[recorded[i]] if bool(valid[i]) and envs[i] in refs and recorded[i] is not None else [] for i in range(n)]
+            else:
+                if n!=1:raise RuntimeError("Regression must use exactly one world")
+                recorded=regression_candidate if isinstance(regression_candidate,list) else [regression_candidate]
+                options=[recorded] if bool(valid[0]) else [[]]''',"isolated batched positive replay")
     ast.parse(c);ast.parse(b)
     audit_scale_guards(c)
     cp.write_text(c);bp.write_text(b)

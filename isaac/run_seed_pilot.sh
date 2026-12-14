@@ -285,7 +285,16 @@ set -e
 cleanup_monitor
 if (( probe_rounds )); then
     echo "Paired recovery probe run: $run"
-    exit "$rc"
+    if (( rc != 0 )); then exit "$rc";fi
+    "$PYTHON" - "$out/summary.json" "${RAL_RECOVERY_DIAGNOSTIC_MODE:-}" <<'PY'
+import sys,json
+from pathlib import Path
+p=Path(sys.argv[1])
+s=json.loads(p.read_text()) if p.is_file() else {}
+expected="GRASP_CALIBRATION_COMPLETE" if sys.argv[2]=="calibration" else "PAIRED_PROBE_COMPLETE"
+if s.get("status")!=expected:raise SystemExit("Missing explicit probe completion verdict: "+str(p))
+PY
+    exit 0
 fi
 if [[ -n "$recovery_bank" ]]; then
     "$PYTHON" - "$run" "$rc" <<'PY'

@@ -4,6 +4,7 @@ This is a bounded waypoint tracker, not a global collision-free planner.
 Approach and lift retain the qualified Cartesian DLS controller.
 """
 import math
+import os
 import torch
 from ral_dls_motion import interpolate, rot_error
 
@@ -20,47 +21,81 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
     p0,q0=read_pose()
     p0=p0.clone();q0=q0.clone()
     start=read_joints().clone()
-    qprev=start.clone()
-    ok=active.clone()
-    qrefs=[start]
-    knots=[]
+    diagnostic=os.environ.get("RAL_RECOVERY_DIAGNOSTIC_MODE","") in ("calibration","recovery")
+    if diagnostic:num_knots=12
     def cpu(x):return x.detach().cpu().tolist()
     def report(stage,**kw):
         if progress is not None:progress(stage,**kw)
-    # Reuse the solved intermediate IK configurations instead of throwing
-    # them away and asking differential IK to cross the same wrist branch.
-    for k in range(1,num_knots+1):
-        frac=k/num_knots
-        pp,qq=interpolate(p0,q0,goal_p,goal_q,torch.full((n,),frac,device=device))
-        requested=ok.clone()
-        if bool(ok.any()):
-            report("waypoint_ik_begin",fraction=frac,active=int(ok.sum()))
-            sol,solved,pe,ae,it=kin.solve(pp-origins,qq,qprev,ok)
-            dq=sol-qprev
-            jump=dq.abs().amax(1)
-            geometry=torch.isfinite(sol).all(1)&(sol>=limits[...,0]).all(1)&(sol<=limits[...,1]).all(1)&(clearance(pp,qq)>=.001)
-            min_clear=torch.full((n,),float("inf"),device=device)
-            # Screen sampled FK between joint references. Native contacts
-            # during actual execution remain mandatory for all links.
-            for t in (.25,.5,.75,1.):
-                fp,fq,_=kin.fk(qprev+t*dq,ids)
-                z=clearance(fp+origins,fq)
-                min_clear=torch.minimum(min_clear,z)
-                geometry &= torch.isfinite(z)&(z>=.001)
-            ok &= solved&geometry&(jump<=max_joint_jump)
-            qprev=torch.where(ok[:,None],sol,qprev)
-            knots.append(dict(fraction=frac,requested=cpu(requested),ik_solved=cpu(solved),
-                pass_mask=cpu(ok),ik_position_error_m=cpu(pe),ik_rotation_error_rad=cpu(ae),
-                max_joint_jump_rad=cpu(jump),sampled_min_clearance_m=cpu(min_clear),
-                iterations=it))
-            report("waypoint_ik_end",fraction=frac,admitted=int(ok.sum()))
-        qrefs.append(qprev.clone())
-    refs=torch.stack(qrefs,1)
-    segment_time=(1.5*(refs[:,1:]-refs[:,:-1]).abs().amax(2)/joint_speed).clamp_min(.10)
+    def make_plan(requested_mask,route):
+        qprev=start.clone()
+        ok=requested_mask.clone()
+        qrefs=[start]
+        knots=[]
+        first_failure=["not_requested" if not x else None for x in cpu(requested_mask)]
+        # Preserve the same joint, clearance and duration limits for every
+        # fallback. IK already has eight deterministic starts.
+        lift0=p0.clone();lift1=goal_p.clone()
+        z=torch.maximum(torch.maximum(p0[:,2],goal_p[:,2]),origins[:,2]+.32)
+        lift0[:,2]=z;lift1[:,2]=z
+        for k in range(1,num_knots+1):
+            frac=k/num_knots
+            if route=="high":
+                if frac<=1/3:
+                    pp,qq=interpolate(p0,q0,lift0,q0,torch.full((n,),frac*3,device=device))
+                elif frac<=2/3:
+                    pp,qq=interpolate(lift0,q0,lift1,goal_q,torch.full((n,),frac*3-1,device=device))
+                else:
+                    pp,qq=interpolate(lift1,goal_q,goal_p,goal_q,torch.full((n,),frac*3-2,device=device))
+            else:
+                pp,qq=interpolate(p0,q0,goal_p,goal_q,torch.full((n,),frac,device=device))
+            requested=ok.clone()
+            if bool(ok.any()):
+                report("waypoint_ik_begin",fraction=frac,active=int(ok.sum()))
+                sol,solved,pe,ae,it=kin.solve(pp-origins,qq,qprev,ok)
+                dq=sol-qprev
+                jump=dq.abs().amax(1)
+                geometry=torch.isfinite(sol).all(1)&(sol>=limits[...,0]).all(1)&(sol<=limits[...,1]).all(1)&(clearance(pp,qq)>=.001)
+                min_clear=torch.full((n,),float("inf"),device=device)
+                # Screen sampled FK between joint references. Native contacts
+                # during actual execution remain mandatory for all links.
+                for t in (.25,.5,.75,1.):
+                    fp,fq,_=kin.fk(qprev+t*dq,ids)
+                    z=clearance(fp+origins,fq)
+                    min_clear=torch.minimum(min_clear,z)
+                    geometry &= torch.isfinite(z)&(z>=.001)
+                if diagnostic:
+                    for i in torch.where(requested&~(solved&geometry&(jump<=max_joint_jump)))[0].cpu().tolist():
+                        first_failure[i]="ik_unsolved" if not bool(solved[i]) else "clearance_or_joint_limits" if not bool(geometry[i]) else "joint_jump"
+                ok &= solved&geometry&(jump<=max_joint_jump)
+                qprev=torch.where(ok[:,None],sol,qprev)
+                knots.append(dict(fraction=frac,requested=cpu(requested),ik_solved=cpu(solved),
+                    pass_mask=cpu(ok),ik_position_error_m=cpu(pe),ik_rotation_error_rad=cpu(ae),
+                    max_joint_jump_rad=cpu(jump),sampled_min_clearance_m=cpu(min_clear),
+                    iterations=it))
+                report("waypoint_ik_end",fraction=frac,admitted=int(ok.sum()))
+            qrefs.append(qprev.clone())
+        refs=torch.stack(qrefs,1)
+        segment_time=(1.5*(refs[:,1:]-refs[:,:-1]).abs().amax(2)/joint_speed).clamp_min(.10)
+        duration=segment_time.sum(1)
+        admissible=ok&torch.isfinite(duration)&(duration<=7.)
+        if diagnostic:
+            for i in torch.where(ok&~admissible)[0].cpu().tolist():first_failure[i]="duration_budget"
+        return refs,segment_time,duration,admissible,knots,first_failure
+
+    refs,segment_time,duration,admissible,knots,direct_failure=make_plan(active,"direct")
+    direct_admitted=admissible.clone()
+    high_failure=["not_requested"]*n
+    high_knots=[]
+    selected=["direct" if x else "none" for x in cpu(admissible)]
+    if diagnostic and bool((active&~admissible).any()):
+        alternative,alt_time,alt_duration,alt_ok,high_knots,high_failure=make_plan(active&~admissible,"high")
+        refs=torch.where(alt_ok[:,None,None],alternative,refs)
+        segment_time=torch.where(alt_ok[:,None],alt_time,segment_time)
+        duration=torch.where(alt_ok,alt_duration,duration)
+        admissible|=alt_ok
+        for i in torch.where(alt_ok)[0].cpu().tolist():selected[i]="high"
     ends=segment_time.cumsum(1)
     begins=ends-segment_time
-    duration=ends[:,-1]
-    admissible=ok&torch.isfinite(duration)&(duration<=7.)
     live=admissible.clone()
     substeps=max(1,round(.025/physics_dt))
     dt=substeps*physics_dt
@@ -114,4 +149,6 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
         min_finger_z_m=[float(x) if math.isfinite(x) else None for x in cpu(min_z)],
         control_substeps=substeps,physics_steps=steps,path_knots=knots,
         waypoint_joint_speed_rad_s=joint_speed,max_waypoint_joint_jump_rad=max_joint_jump,
-        waypoint_count=num_knots)
+        waypoint_count=num_knots,diagnostic=diagnostic,selected_route=selected,
+        direct_admitted=cpu(direct_admitted),direct_failure=direct_failure,high_failure=high_failure,
+        high_path_knots=high_knots,planned_duration_s=cpu(duration))

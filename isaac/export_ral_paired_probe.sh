@@ -18,7 +18,8 @@ done
 for d in "$run"/dataset/paired_probes/round_*; do
     sub="$dest/$(basename "$d")";mkdir -p "$sub"
     [[ ! -f "$d/pair_ledger.json" ]] || cp "$d/pair_ledger.json" "$sub/"
-    for branch in "$d"/direct_* "$d"/intervention_*;do
+    [[ ! -f "$d/calibration_ledger.json" ]] || cp "$d/calibration_ledger.json" "$sub/"
+    for branch in "$d"/direct_* "$d"/intervention_* "$d"/idle_* "$d"/fixed_* "$d"/vision_*;do
         b="$sub/$(basename "$branch")";mkdir -p "$b"
         for f in "$branch"/states.json "$branch"/settling.json "$branch"/eligible_candidates.json "$branch"/support_gate.json;do [[ ! -f "$f" ]] || cp "$f" "$b/";done
     done

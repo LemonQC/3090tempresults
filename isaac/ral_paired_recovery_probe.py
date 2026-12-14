@@ -6,6 +6,7 @@ initial state and inference seed. Direct A/U are not relabeled as hard.
 """
 import json
 import math
+import os
 from collections import Counter,defaultdict
 from pathlib import Path
 import torch
@@ -22,7 +23,15 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
     root=a.out.parent;device=robot.device;n=len(envs)
     if n not in (8,16) or any((e,"external") not in cameras or (e,"wrist") not in cameras for e in envs):
         raise ValueError("Paired probe requires 8/16 native-camera worlds")
+    mode=os.environ.get("RAL_RECOVERY_DIAGNOSTIC_MODE","")
+    if mode=="calibration":
+        from ral_recovery_calibration import run_calibration
+        return run_calibration(a,robot,envs,o,rows,guard,reset,wait_settled,world_pose,
+            evaluate,snapshot,support_peak,write,stats,case)
+    if mode not in ("","recovery"):raise ValueError("Invalid recovery diagnostic mode")
     bank=json.loads(a.ral_recovery_bank.read_text())
+    if mode=="recovery" and bank.get("diagnostic_mode")!="recovery":
+        raise ValueError("Recovery diagnostic requires its isolated source bank")
     pools=defaultdict(list)
     if bank.get("protocol")!="ral_verified_recovery_starts_v1":raise ValueError("Invalid source bank")
     for rec in bank["records"]:
@@ -116,10 +125,11 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
 
     totals=Counter();objects=defaultdict(Counter)
     case.guard=guard
-    plan=dict(protocol="ral_matched_short_probe_v1",rounds=a.ral_probe_rounds,worlds=n,
+    plan=dict(protocol="ral_matched_short_probe_v2" if mode=="recovery" else "ral_matched_short_probe_v1",rounds=a.ral_probe_rounds,worlds=n,
         source_bank_sha256=sha(a.ral_recovery_bank),assets=sorted(pools),
-        direct_and_intervention_same_seed=True,scope="Discovery, not PPO; matched initial state, no equal-duration idle control.",
-        directions=["+x","-x","+y","-y"],short_travel_variants=2)
+        direct_and_intervention_same_seed=True,scope=("Discovery, not PPO; matched start, duration-matched idle branch plus settling overhead." if mode=="recovery" else "Discovery, not PPO; matched initial state, no equal-duration idle control."),
+        directions=["+x","-x","+y","-y"],short_travel_variants=2,diagnostic_mode=mode or None,
+        pregrasp_planner="bounded_direct_and_high_route" if mode else "legacy")
     write(root/"probe_config.json",plan)
     def save_progress(rounds,status):
         write(root/"probe_progress.json",dict(protocol=plan["protocol"],status=status,completed_rounds=rounds,
@@ -146,6 +156,7 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
             dmask=torch.tensor([i in direct and physical_label(direct[i])==0 for i in range(n)],device=device,dtype=torch.bool)
             ready2,settle2,matched=replay(initial["pose"],initial["joints"],dmask)
             start=snapshot()
+            intervention_start_steps=stats["physics_steps"]
             ok,high,near,end,foreground=targets(t(directions),ready2,r//4%2)
             choices=torch.where(ok)[0].cpu().tolist()
             # Prefer 048, which has demonstrated physical recoverability,
@@ -183,6 +194,7 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
             settled &= guard.table_witness(support_peak)
             end_dp,end_dr=displacement(start_pose,world_pose())
             changed=effect&((end_dp>=.004)|(end_dr>=math.radians(5)))
+            intervention_ticks=(stats["physics_steps"]-intervention_start_steps)//n
             if case.recorder is not None and not bool((settled&changed)[case.slot]):
                 case.discard("No safe lasting contact-induced change")
             # Even unchanged safe endpoints are evaluated; they are
@@ -190,6 +202,21 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
             post,_=verify(folder/f"intervention_{r:04d}",settled,"probe_intervention",
                 [direct[i]["state_id"] if i in direct else None for i in range(n)],seed,settle3)
             case.close()
+            idle={};idle_log=None;idle_extra_ticks=0
+            if mode=="recovery":
+                # Restore the same measured direct snapshot, do not issue any
+                # manipulation command, then run the same number of physics ticks.
+                idle_ready,idle_settle,idle_log=replay(initial["pose"],initial["joints"],ready2)
+                guard.begin()
+                for _ in range(intervention_ticks if bool(idle_ready.any()) else 0):physics()
+                idle_ready &= ~guard.faults()
+                guard.end()
+                before_idle_settle=stats["physics_steps"]
+                idle_ready,idle_settle=wait_settled(idle_ready,window_s=.5,timeout_s=6.)
+                idle_extra_ticks=(stats["physics_steps"]-before_idle_settle)//n
+                idle_ready &= guard.table_witness(support_peak)
+                idle,_=verify(folder/f"idle_{r:04d}",idle_ready,"probe_idle",
+                    [direct[i]["state_id"] if i in direct else None for i in range(n)],seed,idle_settle)
             ledger=[]
             for i,oid in enumerate(row["object_id"] for row in rows):
                 dl=physical_label(direct[i]) if i in direct else None
@@ -206,6 +233,11 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
                     endpoint_rotation_deg=float(torch.rad2deg(end_dr[i])),motion_effect=bool(changed[i]),
                     recovery=bool(recovered),continuous_recovery=bool(recovered and post[i]["first_success_rank"]==1
                         and post[i]["success_evidence"].get("initial_state_reused") is True))
+                if mode=="recovery":
+                    il=physical_label(idle[i]) if i in idle else None
+                    row.update(idle_evaluated=i in idle,idle_label="A" if il==1 else "D" if il==0 else "U",
+                               idle_state_id=idle[i]["state_id"] if i in idle else None,
+                               controlled_recovery=bool(recovered and il==0))
                 ledger.append(row)
                 count=Counter(scheduled=1,direct_replay=int(row["direct_replay"]),matched_replay=int(row["matched_replay"]),
                     direct_A=int(dl==1),direct_D=int(dl==0),direct_U=int(dl is None),
@@ -213,9 +245,13 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
                     contact=int(row["contact"]),motion=int(row["motion_effect"]),
                     post_A=int(pl==1),post_D=int(pl==0),post_U=int(pl is None),
                     recovery=int(row["recovery"]),continuous=int(row["continuous_recovery"]))
+                if mode=="recovery":
+                    count.update(idle_evaluated=int(row["idle_evaluated"]),idle_A=int(row["idle_label"]=="A"),
+                                 idle_D=int(row["idle_label"]=="D"),controlled_recovery=int(row["controlled_recovery"]))
                 totals.update(count);objects[oid].update(count)
             write(folder/"pair_ledger.json",dict(round=r,seed=seed,rows=ledger,direct_replay=replay_log,
-                matched_replay=matched,foreground_pixels=cpu(foreground),stages=[stage1,stage2,stage3,stage4,stage5]))
+                matched_replay=matched,idle_replay=idle_log,intervention_ticks=intervention_ticks,
+                idle_extra_settling_ticks=idle_extra_ticks,foreground_pixels=cpu(foreground),stages=[stage1,stage2,stage3,stage4,stage5]))
             save_progress(r+1,"RUNNING")
             print("RAL_PAIRED_PROBE",r+1,json.dumps(dict(totals)),flush=True)
         save_progress(a.ral_probe_rounds,"COMPLETE")
