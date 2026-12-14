@@ -76,7 +76,7 @@ def move_pregrasp(*,goal_p,goal_q,active,read_pose,read_joints,limits,advance,
             qrefs.append(qprev.clone())
         refs=torch.stack(qrefs,1)
         segment_time=(1.5*(refs[:,1:]-refs[:,:-1]).abs().amax(2)/joint_speed).clamp_min(.10)
-        duration=segment_time.sum(1)
+        duration=segment_time.cumsum(1)[:,-1]
         admissible=ok&torch.isfinite(duration)&(duration<=7.)
         if diagnostic:
             for i in torch.where(ok&~admissible)[0].cpu().tolist():first_failure[i]="duration_budget"

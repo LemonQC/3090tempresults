@@ -202,6 +202,9 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
             post,_=verify(folder/f"intervention_{r:04d}",settled,"probe_intervention",
                 [direct[i]["state_id"] if i in direct else None for i in range(n)],seed,settle3)
             case.close()
+            # Preserve intervention evidence before any subsequent idle
+            # simulation or evaluator activity.
+            intervention_contact_peak=case.contact_peak.clone()
             idle={};idle_log=None;idle_extra_ticks=0
             if mode=="recovery":
                 # Restore the same measured direct snapshot, do not issue any
@@ -229,7 +232,7 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,reset,
                     intervention_label="A" if pl==1 else "D" if pl==0 else "U",
                     direct_replay=bool(ready[i]),matched_replay=bool(ready2[i]),precontact=bool(admitted[i]),
                     safe_endpoint=bool(settled[i]),direction=list(directions[i]),contact=bool(touched[i]),
-                    contact_peak_n=float(case.contact_peak[i]),endpoint_translation_m=float(end_dp[i]),
+                    contact_peak_n=float(intervention_contact_peak[i]),endpoint_translation_m=float(end_dp[i]),
                     endpoint_rotation_deg=float(torch.rad2deg(end_dr[i])),motion_effect=bool(changed[i]),
                     recovery=bool(recovered),continuous_recovery=bool(recovered and post[i]["first_success_rank"]==1
                         and post[i]["success_evidence"].get("initial_state_reused") is True))

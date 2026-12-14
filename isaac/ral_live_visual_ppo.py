@@ -62,7 +62,8 @@ def run(a,sim,robot,obj,ctl,cameras,envs,order,o,rows,dt,guard,
     root=a.out.parent
     n=len(envs);device=robot.device;updates=a.ral_ppo_updates;horizon=a.ral_ppo_horizon
     samples=json.loads(a.ral_recovery_bank.read_text())
-    if samples.get("protocol")!="ral_verified_recovery_starts_v1":raise ValueError("Wrong physical bank protocol")
+    if samples.get("protocol")!="ral_verified_recovery_starts_v1" or samples.get("diagnostic_mode"):
+        raise ValueError("PPO requires the original training bank, not a diagnostic bank")
     pools={}
     for s in samples["records"]:
         if s["object_id"] in validation_ids() or physical_label(s)!=0:

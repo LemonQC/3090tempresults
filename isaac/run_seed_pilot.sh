@@ -81,6 +81,10 @@ if [[ -n "$recovery_bank" ]]; then
 fi
 [[ "$probe_rounds" =~ ^[0-9]{1,2}$ ]] || exit 2
 probe_rounds=$((10#$probe_rounds))
+if [[ -n "${RAL_RECOVERY_DIAGNOSTIC_MODE:-}" ]] && (( ! probe_rounds )); then
+    echo "Recovery diagnostic mode requires a paired probe; unset RAL_RECOVERY_DIAGNOSTIC_MODE before ordinary collection or PPO."
+    exit 2
+fi
 if (( probe_rounds )); then
     [[ -n "$recovery_bank" && "$worlds" =~ ^(8|16)$ && "$ppo_verify_worlds" == "$worlds" ]] && (( probe_rounds<=16 )) || { echo 'Paired probe requires 8/16 native-camera worlds, 1..16 rounds and verified D bank'; exit 2; }
     executor_args+=(--ral-probe-rounds "$probe_rounds")
